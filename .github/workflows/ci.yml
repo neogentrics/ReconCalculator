@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # The app starts, draws its theme picker from the shared list, and says so. Nothing is packaged yet (v0.1.0).
+      - name: The app starts (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 3
+        run: xvfb-run -a npx electron --no-sandbox . --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
+      - name: The app starts
+        if: runner.os != 'Linux'
+        timeout-minutes: 3
+        shell: bash
+        run: npx electron . --smoke | tee smoke.log && grep -q "window loaded$" smoke.log

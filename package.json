@@ -1,0 +1,28 @@
+{
+  "name": "recon-calculator",
+  "productName": "Recon Calculator",
+  "version": "0.0.1",
+  "description": "A calculator that works on your own computer and sends nothing anywhere: basic, scientific, graphing, step-by-step maths, units, loans and tax estimates. A skeleton so far.",
+  "author": "Recon Towers Dev Department <author@neogentrics.com>",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "main": "src/main/main.js",
+  "homepage": "https://recontowers.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/neogentrics/ReconCalculator.git"
+  },
+  "bugs": "https://github.com/neogentrics/ReconCalculator/issues",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.cjs\"",
+    "smoke": "electron . --smoke",
+    "theme:check": "node scripts/theme-sync.mjs v0.4.0 --check"
+  },
+  "devDependencies": {
+    "electron": "^45.3.3"
+  }
+}
