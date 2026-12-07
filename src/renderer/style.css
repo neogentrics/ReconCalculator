@@ -27,7 +27,7 @@ select, input[type="text"] {
   border-radius: 6px;
   padding: 4px 6px;
 }
-.toolbar select { max-width: 11em; }
+.toolbar select { max-width: 16em; }
 
 .tb-btn {
   font: inherit;
@@ -44,11 +44,14 @@ select, input[type="text"] {
 .plain-btn:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .tb-primary { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); border-color: transparent; }
 
+/* A drag across the keys is a slip, not a selection. The sum, the answer and Help can still be selected. */
+.toolbar, .keypad, .history { user-select: none; }
+
 .app { flex: 1; display: flex; min-height: 0; position: relative; }
 .calc { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
 .display { margin: 10px; padding: 10px 12px 6px; background: var(--page); color: var(--text); border-radius: var(--radius); }
-#sum { width: 100%; box-sizing: border-box; font-size: 1.25em; font-family: var(--font-mono); text-align: right; }
+#sum { width: 100%; box-sizing: border-box; font-size: clamp(1.25em, 3vh, 2em); font-family: var(--font-mono); text-align: right; }
 #sum::placeholder { color: var(--muted); opacity: 1; font-size: .8em; }
 #answer {
   display: block;
@@ -56,7 +59,7 @@ select, input[type="text"] {
   max-height: 4.2em;
   overflow-y: auto;
   margin-top: 6px;
-  font-size: 1.9em;
+  font-size: clamp(1.9em, 5vh, 3.2em);
   line-height: 1.4;
   font-family: var(--font-mono);
   text-align: right;
@@ -72,9 +75,9 @@ select, input[type="text"] {
 .keypad { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px; min-height: 0; background: var(--sidebar-fill); color: var(--text); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .actions label { margin-left: auto; }
-.keys { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(28px, 1fr); gap: 6px; min-height: 0; overflow-y: auto; }
-.key { font-size: 1.25em; padding: 0; }
-.key.small { font-size: 1em; }
+.keys { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(28px, 1fr); gap: 6px; min-height: 0; overflow-y: auto; container-type: size; }
+.key { font-size: clamp(1.25em, 5cqmin, 2.4em); padding: 0; }
+.key.small { font-size: clamp(1em, 4cqmin, 1.9em); }
 .key.wide { grid-column: span 2; }
 
 .history { width: 250px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px; min-height: 0; background: var(--sidebar-fill); color: var(--text); border-left: 1px solid var(--chrome-border); }
@@ -105,6 +108,7 @@ select, input[type="text"] {
 dialog { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 16px 20px; width: min(440px, 90vw); box-sizing: border-box; }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog h2 { margin: 0 0 8px; font-size: 1.15em; }
+dialog h2:focus { outline: none; }
 dialog h3 { margin: 12px 0 4px; font-size: 1em; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
 dt { font-family: var(--font-mono); font-size: .9em; }
@@ -119,7 +123,7 @@ dd { margin: 0; color: var(--text-soft); }
   /* The menus say what they are by what they show; the words stay for screen readers. */
   .toolbar label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toolbar label { gap: 0; }
-  .toolbar select { max-width: 8em; }
+  .toolbar select { max-width: 9em; }
   .app:has(> .history:not([hidden])) > .calc { display: none; }
   .history { flex: 1; width: auto; border-left: 0; }
 }
