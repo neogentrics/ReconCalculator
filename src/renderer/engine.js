@@ -1,0 +1,251 @@
+'use strict';
+// Exact everyday arithmetic. Every number is held as a fraction of two whole numbers (fraction.js on BigInt), so
+// 0.1 + 0.2 is 0.3 and 1 ÷ 3 × 3 is 1. No float is used anywhere in a sum. The page loads this as a script; the tests
+// load it with require. test/sums.tsv holds the answers it must give.
+//
+// What a typed sum means:
+//   sum     = product (('+' | '−') product)*
+//   product = signed (('×' | '÷') signed | '(' …)*
+//   signed  = ('−' | '+')* value
+//   value   = (number | '(' sum ')') ['%' ['of' signed]]
+// Percent, as desk and phone calculators do it:
+//   10%            0.1
+//   12.5% of 80    10
+//   200 + 10%      220    (10% of what's on the left is added)
+//   200 − 10%      180
+//   200 × 10%      20
+//   10% + 5%       15%    (two percents just add)
+// A percent takes the left side only when it stands alone: in 50 + 10% × 2 it is the plain number 0.1.
+(function (root) {
+  const Fraction = typeof require === 'function' ? require('fraction.js') : root.Fraction;
+
+  const MAX_LENGTH = 10000;      // characters in a sum
+  const MAX_DIGITS = 20000;      // digits in either half of a fraction
+  const MAX_EXPONENT = 10000;    // 1e10000
+  const MAX_DEPTH = 200;         // brackets or signs inside each other
+  const MAX_EXACT_PLACES = 200;  // a decimal that ends within this many places is shown in full
+  const MAX_PERIOD = 60;         // the longest repeating block written out
+
+  class SumError extends Error {
+    constructor(code, message) { super(message); this.code = code; }
+  }
+  const fail = (code, message) => { throw new SumError(code, message); };
+
+  const SIGNS = { '+': '+', '-': '-', '−': '-', '–': '-', '*': '*', '×': '*', '·': '*', x: '*', X: '*', '/': '/', '÷': '/', '%': '%', '(': '(', ')': ')' };
+  // Digits, with commas only where they group thousands; a point; an optional power of ten.
+  const NUMBER = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eE]([+\-−]?\d+))?/;
+
+  function number(whole, exponent) {
+    const [int, frac = ''] = whole.replace(/,/g, '').split('.');
+    let n = BigInt((int || '0') + frac);
+    let d = 10n ** BigInt(frac.length);
+    if (exponent !== undefined) {
+      const e = Number(exponent.replace('−', '-'));
+      if (Math.abs(e) > MAX_EXPONENT) fail('too-big', 'That number is too large or too small to work with.');
+      if (e >= 0) n *= 10n ** BigInt(e);
+      else d *= 10n ** BigInt(-e);
+    }
+    return new Fraction(n, d);
+  }
+
+  function tokens(text) {
+    const out = [];
+    let i = 0;
+    while (i < text.length) {
+      const rest = text.slice(i);
+      const space = /^\s+/.exec(rest);
+      if (space) { i += space[0].length; continue; }
+      const found = NUMBER.exec(rest);
+      if (found) {
+        const next = rest[found[0].length] || '';
+        if (next === ',') fail('comma', 'Commas can only group thousands, as in 1,000. Use a point for decimals.');
+        if (/[\d.]/.test(next)) fail('number', `“${/^[\d.,]+/.exec(rest)[0]}” isn’t a number I can read.`);
+        out.push({ type: 'number', text: found[0], value: number(found[1], found[2]) });
+        i += found[0].length;
+        continue;
+      }
+      if (/^of(?![a-z])/i.test(rest)) { out.push({ type: 'of', text: 'of' }); i += 2; continue; }
+      const sign = SIGNS[text[i]];
+      if (sign) { out.push({ type: sign, text: text[i] }); i += 1; continue; }
+      if (text[i] === '=' && !text.slice(i + 1).trim()) break;      // a pasted “2 + 2 =”
+      if (text[i] === ',') fail('comma', 'Commas can only group thousands, as in 1,000. Use a point for decimals.');
+      const word = /^[^\s\d+\-−*×÷/()%]+/.exec(rest);
+      fail('unknown', `I don’t know what “${(word ? word[0] : text[i]).slice(0, 12)}” means here.`);
+    }
+    return out;
+  }
+
+  const size = (f) => Math.max(f.n.toString().length, f.d.toString().length);
+  const checked = (f) => (size(f) > MAX_DIGITS ? fail('too-big', 'That number is too large to work with.') : f);
+  const HUNDRED = () => new Fraction(100n, 1n);
+
+  function parse(list) {
+    let at = 0;
+    let depth = 0;
+    const peek = () => list[at]?.type;
+    const take = () => list[at++];
+    const deeper = (fn) => {
+      if (++depth > MAX_DEPTH) fail('too-deep', 'That sum has too many brackets or signs inside each other.');
+      const result = fn();
+      depth -= 1;
+      return result;
+    };
+
+    // Each step returns { v: the value, percent: true when it is a percent standing alone }.
+    function sum() {
+      let left = product();
+      while (peek() === '+' || peek() === '-') {
+        const op = take().type;
+        const right = product();
+        // 200 + 10% adds a tenth of 200. 10% + 5% just adds, and is still a percent.
+        const amount = right.percent && !left.percent ? checked(left.v.mul(right.v)) : right.v;
+        left = { v: checked(op === '+' ? left.v.add(amount) : left.v.sub(amount)), percent: left.percent && right.percent };
+      }
+      return left;
+    }
+
+    function product() {
+      let left = signed();
+      for (;;) {
+        const next = peek();
+        if (next === '*') {
+          take();
+          left = { v: checked(left.v.mul(signed().v)), percent: false };
+        } else if (next === '/') {
+          take();
+          const right = signed();
+          // 6 ÷ 2(1 + 2) is read two ways by different people, so it isn't guessed.
+          if (peek() === '(') fail('two-ways', 'That can be read two ways. Put a × or more brackets before the “(”.');
+          if (right.v.n === 0n) fail('divide-by-zero', left.v.n === 0n ? 'Zero divided by zero has no answer.' : 'You can’t divide by zero.');
+          left = { v: checked(left.v.div(right.v)), percent: false };
+        } else if (next === '(' && !left.percent) {
+          left = { v: checked(left.v.mul(signed().v)), percent: false };    // 2(3 + 4)
+        } else {
+          return left;
+        }
+      }
+    }
+
+    function signed() {
+      if (peek() === '-' || peek() === '+') {
+        const op = take().type;
+        const inner = deeper(signed);
+        return { v: op === '-' ? inner.v.neg() : inner.v, percent: inner.percent };
+      }
+      return value();
+    }
+
+    function value() {
+      const token = take();
+      if (!token) fail('unfinished', 'The sum isn’t finished.');
+      let v;
+      if (token.type === 'number') {
+        v = checked(token.value);
+      } else if (token.type === '(') {
+        v = deeper(sum).v;
+        if (peek() !== ')') fail('bracket', 'A closing bracket “)” is missing.');
+        take();
+      } else if (token.type === ')') {
+        fail('bracket', 'There is a “)” with nothing before it to close.');
+      } else {
+        fail('unfinished', `A number is missing before “${token.text}”.`);
+      }
+      if (peek() !== '%') return { v, percent: false };
+      take();
+      v = checked(v.div(HUNDRED()));
+      if (peek() === '%') fail('percent', 'Only one % can follow a number.');
+      if (peek() !== 'of') return { v, percent: true };
+      take();
+      return { v: checked(v.mul(deeper(signed).v)), percent: false };
+    }
+
+    if (!list.length) fail('empty', 'Type a sum first.');
+    const result = sum();
+    if (at < list.length) {
+      const extra = list[at];
+      if (extra.type === ')') fail('bracket', 'There is a “)” too many.');
+      if (extra.type === 'of') fail('of', '“of” follows a percent, as in 12.5% of 80.');
+      fail('missing-sign', `A sign such as + or × is missing before “${extra.text}”.`);
+    }
+    return result.v;
+  }
+
+  /** Work out a typed sum: { ok: true, value } with an exact fraction, or { ok: false, code, error } in words. */
+  function evaluate(text) {
+    try {
+      if (String(text).length > MAX_LENGTH) fail('too-long', 'That sum is too long.');
+      return { ok: true, value: parse(tokens(String(text))) };
+    } catch (err) {
+      if (err instanceof SumError) return { ok: false, code: err.code, error: err.message };
+      throw err;
+    }
+  }
+
+  /** How many places after the point a fraction with this denominator needs, or null when it never ends. */
+  function places(d) {
+    let rest = d;
+    let twos = 0;
+    let fives = 0;
+    while (rest % 2n === 0n) { rest /= 2n; twos += 1; }
+    while (rest % 5n === 0n) { rest /= 5n; fives += 1; }
+    return { ends: rest === 1n, places: Math.max(twos, fives) };
+  }
+
+  /** The whole number `scaled` written with `after` digits after the point. */
+  function point(scaled, after) {
+    const text = scaled.toString().padStart(after + 1, '0');
+    return after ? `${text.slice(0, -after)}.${text.slice(-after)}` : text;
+  }
+
+  /** The repeating decimal written as 0.1(6), or null when the block that repeats is too long to write. */
+  function repeating(n, d, lead) {
+    let rest = n % d;
+    let before = '';
+    for (let i = 0; i < lead; i++) { rest *= 10n; before += (rest / d).toString(); rest %= d; }
+    const start = rest;
+    let block = '';
+    do {
+      rest *= 10n;
+      block += (rest / d).toString();
+      rest %= d;
+    } while (rest !== start && block.length < MAX_PERIOD);
+    return rest === start ? `${n / d}.${before}(${block})` : null;
+  }
+
+  /**
+   * A value as it is shown. A decimal that ends is written in full. One that never ends is rounded (half away from zero) to
+   * `digits` places; below 1 the places are counted from the first digit that isn't zero, so a tiny answer never shows as 0.
+   * Returns { text, exact, repeating, fraction }.
+   */
+  function format(value, digits = 10) {
+    const { n, d } = value;
+    const minus = value.s < 0n && n !== 0n ? '-' : '';
+    const { ends, places: needed } = places(d);
+    const fraction = d === 1n ? null : `${minus}${n}/${d}`;
+    if (ends && needed <= MAX_EXACT_PLACES) {
+      return { text: minus + point((n * 10n ** BigInt(needed)) / d, needed), exact: true, repeating: null, fraction };
+    }
+    let after = digits;
+    if (n < d) {                       // count from the first digit that isn't zero
+      let scaled = n * 10n;
+      while (scaled < d) { scaled *= 10n; after += 1; }
+    }
+    const rounded = (n * 10n ** BigInt(after) * 2n + d) / (d * 2n);
+    const written = ends || needed > MAX_PERIOD ? null : repeating(n, d, needed);
+    return { text: minus + point(rounded, after), exact: false, repeating: written && minus + written, fraction };
+  }
+
+  /** A value written so that it can go back into a sum and mean exactly the same: 0.3, (-5) or (1÷3). */
+  function literal(value) {
+    const { n, d } = value;
+    const minus = value.s < 0n && n !== 0n ? '-' : '';
+    const { ends, places: needed } = places(d);
+    if (!ends || needed > 1000) return `(${minus}${n}÷${d})`;
+    const text = minus + point((n * 10n ** BigInt(needed)) / d, needed);
+    return minus ? `(${text})` : text;
+  }
+
+  const api = { evaluate, format, literal, zero: () => new Fraction(0n, 1n) };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Calc = api;
+}(this));

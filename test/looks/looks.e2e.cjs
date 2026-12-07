@@ -1,0 +1,258 @@
+'use strict';
+// Can this app's own screens be read? Every theme in the shared list, in Solid, Metallic and Glass: the toolbar, the
+// display, the keypad, the history list and the help. Text over a gradient can't be judged from the colours alone, so
+// this hides the text, takes a picture, and tests each control's real text colour against the worst pixel behind its
+// words. The measuring is recon-theme's (test/looks/looks.e2e.cjs at v0.4.0); what is measured is ours. Every text
+// needs 4.7:1 or more (4.5 and a margin of 0.2), since fonts and layout move text on another system.
+// It also checks that every control has a name, and that High Contrast stays flat.
+//
+//   npm run test:looks                       (on Linux without a screen: xvfb-run -a npm run test:looks)
+//   LOOKS_THEMES=red,slate                   measure just those
+//   LOOKS_SHOTS=some/folder                  also save a picture of each theme and look
+const { _electron: electron } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..', '..');
+const LIST = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/themes.json'), 'utf8')).themes;
+const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
+const THEMES = LIST.filter((t) => !ONLY || ONLY.includes(t.id));
+const SURFACES = ['solid', 'metallic', 'glass'];
+const MARGIN = process.env.LOOKS_MARGIN === undefined ? 0.2 : Number(process.env.LOOKS_MARGIN);
+const SHOTS = process.env.LOOKS_SHOTS;
+
+// What's measured on each screen.
+const SCREENS = {
+  answer: {
+    'title': '.toolbar h1', 'toolbar labels': '.toolbar label', 'toolbar menus': '.toolbar select', 'toolbar buttons': '.toolbar button',
+    'the sum': '#sum', 'the answer': '#answer', 'about the answer': '#detail', 'memory': '#memory', 'said': '#said',
+    'copy buttons': '.actions button', 'digits label': '.actions label', 'digits menu': '.actions select',
+    'keys': '.key:not(.tb-primary)', 'equals': '.key.tb-primary',
+    'history title': '.history h2', 'history switch': '.keep', 'history sums': '.h-sum', 'history answers': '.h-answer', 'history clear': '#history-clear',
+  },
+  start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
+  error: { 'an error in words': '#answer' },
+  help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd', 'help note': '#help .hint', 'help close': '#help-close' },
+};
+
+/** Put sample words on a screen, the way the app writes them. */
+function fill(screen) {
+  const $ = (id) => document.getElementById(id);
+  const error = screen === 'error';
+  $('sum').value = screen === 'start' ? '' : error ? '1 ÷ 0' : '(12.5% of 80 + 3) ÷ 39';
+  $('answer').textContent = screen === 'start' ? '' : error ? 'You can’t divide by zero.' : '≈ 0.3333333333';
+  $('answer').className = error ? 'error' : '';
+  $('detail').textContent = screen === 'answer' ? 'Rounded. Exactly 1/3 = 0.(3), where the part in brackets repeats.' : '';
+  $('memory').textContent = screen === 'answer' ? 'M = 42.5' : '';
+  $('said').textContent = screen === 'answer' ? 'Copied the answer.' : '';
+  $('history-note').textContent = screen === 'start' ? 'No sums yet.' : '';
+  const items = screen === 'start' ? [] : [['1 ÷ 3', '≈ 0.3333333333'], ['0.1 + 0.2', '= 0.3'], ['200 + 10%', '= 220']];
+  $('history-list').replaceChildren(...items.map(([sum, answer]) => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'history-item';
+    for (const [cls, text] of [['h-sum', sum], ['h-answer', answer]]) {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      button.append(span);
+    }
+    li.append(button);
+    return li;
+  }));
+  document.activeElement?.blur();
+}
+
+const step = async (name, fn) => { await fn(); console.log('ok -', name); };
+
+(async () => {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-looks-'));
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const app = await electron.launch({ executablePath: require('electron'), args: [root, `--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env });
+  const win = await app.firstWindow();
+  await win.waitForSelector('html[data-ready="1"]');
+  await win.setViewportSize({ width: 760, height: 720 });
+  await win.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'none' });
+  const cdp = await win.context().newCDPSession(win);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'no-preference' }, { name: 'prefers-contrast', value: 'no-preference' }] });
+
+  async function look(theme, surface) {
+    await win.evaluate(([t, s]) => Object.assign(document.documentElement.dataset, { theme: t.id, tone: t.tone, surface: t.flat ? 'solid' : s }), [theme, surface]);
+  }
+  const finish = (selector) => win.evaluate((q) => {
+    const cs = getComputedStyle(document.querySelector(q));
+    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen')).trim() !== '';
+  }, selector);
+
+  async function measure(groups) {
+    const tagged = await win.evaluate((groups) => {
+      document.querySelectorAll('[data-m]').forEach((e) => e.removeAttribute('data-m'));
+      const out = {};
+      let n = 0;
+      for (const [name, selector] of Object.entries(groups)) {
+        out[name] = 0;
+        for (const el of document.querySelectorAll(selector)) {
+          const r = el.getBoundingClientRect();
+          if (el.disabled || r.width < 6 || r.height < 6 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
+          const cs = getComputedStyle(el);
+          if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+          // Not scrolled out of sight: something inside a scrolling box (a long dialog) that's past its edge is clipped, not
+          // painted, and the window behind it is what a measurement would land on. It's measured when it's scrolled into view.
+          let clipped = false;
+          for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+            if (getComputedStyle(a).overflowY === 'visible') continue;
+            const ar = a.getBoundingClientRect();     // what it clips to is inside its border, which isn't a surface the text sits on
+            const top = ar.top + a.clientTop, left = ar.left + a.clientLeft;
+            if (r.top < top - 0.5 || r.bottom > top + a.clientHeight + 0.5 || r.left < left - 0.5 || r.right > left + a.clientWidth + 0.5) { clipped = true; break; }
+          }
+          if (clipped) continue;
+          el.setAttribute('data-m', `${name}|${n++}`);
+          out[name]++;
+        }
+      }
+      return out;
+    }, groups);
+    // Hide the text and the icons, so what's left under them is the surface itself. (A constructed sheet: the page's
+    // security policy refuses an added <style>, which is as it should be.)
+    await win.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; }'
+        + ' svg, svg * { stroke: transparent !important; fill: transparent !important; } ::placeholder { color: transparent !important; }');
+      document.adoptedStyleSheets = [sheet];
+    });
+    await win.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const shot = (await win.screenshot()).toString('base64');
+    const failures = await win.evaluate(async ([shot, margin]) => {
+      document.adoptedStyleSheets = [];
+      const bytes = Uint8Array.from(atob(shot), (c) => c.charCodeAt(0));     // not fetch(): the page's security policy rules out data: addresses
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(bitmap, 0, 0);
+      const scale = bitmap.width / innerWidth;
+      const rgba = (css) => {                                   // any CSS colour, as [r, g, b, a]
+        const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+        c.clearRect(0, 0, 1, 1); c.fillStyle = css; c.fillRect(0, 0, 1, 1);
+        const d = c.getImageData(0, 0, 1, 1).data;
+        return [d[0], d[1], d[2], d[3] / 255];
+      };
+      const lum = ([r, g2, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g2) + 0.0722 * f(b); };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const failures = [];
+      for (const el of document.querySelectorAll('[data-m]')) {
+        const [name] = el.getAttribute('data-m').split('|');
+        const cs = getComputedStyle(el);
+        const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || (el.matches('select, input') && true) || (el.children.length > 0 && el.textContent.trim().length > 0);
+        // The colour that's really painted: icons by their stroke, text by its colour, through every level of opacity above.
+        const icon = !hasText && el.querySelector('svg');
+        // An empty box shows its placeholder, which has a colour of its own.
+        let fg = rgba(icon ? getComputedStyle(icon).stroke : el.matches('input[placeholder]') && !el.value ? getComputedStyle(el, '::placeholder').color : cs.color);
+        let alpha = fg[3];
+        for (let e = el; e; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity);
+        const need = 4.5 + margin;     // large text too: the roadmap asks 4.7:1 or more of every screen
+        // Where the words (or the icon) are: the boxes of their text, not the whole control, which can hold a menu or a rim.
+        const boxes = [];
+        if (icon || el.matches('select, input')) boxes.push(el.getBoundingClientRect());
+        else {
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            if (!n.textContent.trim() || n.parentElement.closest('select, option')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            boxes.push(...range.getClientRects());
+          }
+          if (!boxes.length) boxes.push(el.getBoundingClientRect());
+        }
+        const r = el.getBoundingClientRect();
+        // Stay inside the control's rim: a rounded corner has a light edge, which isn't what the text sits on.
+        const radius = Math.max(...['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map((c) => { const v = cs[`border${c}Radius`]; return v.endsWith('%') ? (parseFloat(v) / 100) * Math.min(r.width, r.height) : parseFloat(v) || 0; }));
+        const inset = icon || el.matches('select, input') ? 3 + 0.3 * Math.min(radius, Math.min(r.width, r.height) / 2) : 0;
+        let worst = Infinity, at = null;
+        for (const box of boxes) {
+          const x0 = Math.max(0, Math.round((box.left + inset) * scale)), y0 = Math.max(0, Math.round((box.top + inset) * scale));
+          const w = Math.max(1, Math.round((box.width - 2 * inset) * scale)), h = Math.max(1, Math.round((box.height - 2 * inset) * scale));
+          const px = g.getImageData(x0, y0, w, h).data;
+          for (let i = 0; i < px.length; i += 4 * Math.max(1, Math.floor(px.length / 4 / 600))) {     // up to ~600 samples per box
+            const bg = [px[i], px[i + 1], px[i + 2]];
+            const shown = [0, 1, 2].map((k) => alpha * fg[k] + (1 - alpha) * bg[k]);
+            const c = ratio(shown, bg);
+            if (c < worst) { worst = c; at = bg; }
+          }
+        }
+        if (worst < need) failures.push(`${name} ${el.id ? `#${el.id}` : el.className.toString().split(' ')[0]} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 18)}" ${worst.toFixed(2)}:1 needs ${need}:1 (text ${cs.color}, worst background rgb(${at})) `);
+      }
+      return failures;
+    }, [shot, MARGIN]);
+    return Object.assign(failures, { counts: tagged });
+  }
+
+  async function readable(groups) {
+    const failures = await measure(groups);
+    for (const [name, count] of Object.entries(failures.counts)) assert.ok(count > 0, `nothing matched for "${name}" (${groups[name]}): the test would be looking at nothing`);
+    return [...failures];
+  }
+
+  async function everything() {
+    const bad = [];
+    for (const [screen, groups] of Object.entries(SCREENS)) {
+      await win.evaluate(fill, screen);
+      if (screen === 'help') await win.evaluate(() => { document.getElementById('help').showModal(); document.activeElement.blur(); });
+      bad.push(...await readable(groups));
+      if (screen === 'help') await win.evaluate(() => document.getElementById('help').close());
+    }
+    // Under the pointer: each kind of button.
+    await win.evaluate(fill, 'answer');
+    for (const selector of ['.key[data-insert="7"]', '.key.tb-primary', '.history-item', '#history-toggle']) {
+      await win.hover(selector);
+      bad.push(...(await readable({ 'under the pointer': `${selector}:hover${selector === '.history-item' ? ' span' : ''}` })));
+    }
+    await win.mouse.move(0, 0);
+    // A narrow window, where the history lies over the keypad.
+    await win.setViewportSize({ width: 380, height: 640 });
+    await win.evaluate(() => { document.getElementById('history').hidden = false; });
+    bad.push(...await readable({ 'narrow: history sums': '.h-sum', 'narrow: history answers': '.h-answer', 'narrow: history title': '.history h2', 'narrow: toolbar': '.toolbar label, .toolbar button' }));
+    await win.setViewportSize({ width: 760, height: 720 });
+    return bad;
+  }
+
+  await step('every control has a name', async () => {
+    const unnamed = await win.evaluate(() => [...document.querySelectorAll('button, input, select, textarea')]
+      .filter((e) => !(e.getAttribute('aria-label') || [...(e.labels || [])].map((l) => l.textContent).join('') || (e.tagName === 'BUTTON' && e.textContent) || '').trim())
+      .map((e) => e.outerHTML.slice(0, 80)));
+    assert.deepEqual(unnamed, []);
+  });
+
+  await step('the finishes are on the bar and the panels, and High Contrast stays flat', async () => {
+    for (const surface of ['metallic', 'glass']) {
+      await look(LIST.find((t) => !t.flat), surface);
+      for (const part of ['.toolbar', '.keypad', '.history']) assert.ok(await finish(part), `${part} has the ${surface} finish`);
+      for (const flat of LIST.filter((t) => t.flat)) {
+        await look(flat, surface);
+        assert.ok(!(await finish('.toolbar')), `${flat.id} is flat`);
+      }
+    }
+  });
+
+  const failures = [];
+  for (const theme of THEMES) {
+    for (const surface of theme.flat ? ['solid'] : SURFACES) {
+      await look(theme, surface);
+      const bad = await everything();
+      if (SHOTS) {
+        await win.evaluate(fill, 'answer');
+        await win.screenshot({ path: path.join(SHOTS, `${theme.id}-${surface}.png`) });
+      }
+      failures.push(...bad.map((line) => `${theme.id}, ${surface}: ${line}`));
+      console.log(`${bad.length ? 'not ok' : 'ok'} - ${theme.id}, ${surface}`);
+    }
+  }
+
+  await app.close();
+  fs.rmSync(profile, { recursive: true, force: true });
+  assert.deepEqual(failures, [], `${failures.length} texts that can't be read well:\n  ${failures.join('\n  ')}`);
+  console.log(`looks: all passed (${THEMES.length} themes, each look, needing ${4.5 + MARGIN}:1)`);
+})().catch((e) => { console.error('looks FAILED:', e.message); process.exit(1); });

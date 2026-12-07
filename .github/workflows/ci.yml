@@ -17,7 +17,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # The app starts, draws its theme picker from the shared list, and says so. Nothing is packaged yet (v0.1.0).
+      # The app starts, draws its theme picker from the shared list, and says so.
       - name: The app starts (virtual display)
         if: runner.os == 'Linux'
         timeout-minutes: 3
@@ -40,3 +40,10 @@ jobs:
         timeout-minutes: 3
         shell: bash
         run: npx electron . --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
+      # Every theme and look, measured on this app's own screens, needing 4.7:1; and every control has a name.
+      - name: The screens can be read (virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:looks
+      - name: The screens can be read
+        if: runner.os != 'Linux'
+        run: npm run test:looks

@@ -19,10 +19,16 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
-    "smoke": "electron . --smoke",
-    "theme:check": "node scripts/theme-sync.mjs v0.4.0 --check"
+    "smoke": "node scripts/smoke.cjs",
+    "theme:check": "node scripts/theme-sync.mjs v0.4.0 --check",
+    "test:looks": "node test/looks/looks.e2e.cjs",
+    "sums:check": "python3 scripts/make-sums.py --check"
   },
   "devDependencies": {
-    "electron": "^45.3.3"
+    "electron": "^45.3.3",
+    "playwright-core": "^1.65.2"
+  },
+  "dependencies": {
+    "fraction.js": "5.3.4"
   }
 }
