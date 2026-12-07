@@ -4,10 +4,9 @@
 
 <br>
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/neogentrics/ReconCalculator/ci.yml?branch=main&style=for-the-badge&label=tests&labelColor=150e22)](https://github.com/neogentrics/ReconCalculator/actions/workflows/ci.yml)
-[![Status](https://img.shields.io/badge/status-alpha%20in%20testing-9b1c31?style=for-the-badge&labelColor=150e22)](ROADMAP.md)
-[![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-b79cff?style=for-the-badge&labelColor=150e22)](ROADMAP.md)
-[![Licence](https://img.shields.io/badge/licence-proprietary-f2b417?style=for-the-badge&labelColor=150e22)](LICENSE)
+[![Status: alpha in testing](docs/brand/badges/status.svg)](ROADMAP.md)
+[![Windows, macOS and Linux](docs/brand/badges/platforms.svg)](ROADMAP.md)
+[![Licence: proprietary](docs/brand/badges/licence.svg)](LICENSE)
 
 **[Download](#download)** &nbsp;·&nbsp; **[What it does](#what-it-does-now)** &nbsp;·&nbsp; **[What's next](#whats-next)** &nbsp;·&nbsp; **[Roadmap](ROADMAP.md)** &nbsp;·&nbsp; **[What's new](CHANGELOG.md)** &nbsp;·&nbsp; **[Get help](SUPPORT.md)**
 
