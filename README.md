@@ -13,7 +13,7 @@ Recon Calculator is a **Recon-branded extra app** by the Recon Towers Dev Depart
 ## Documentation
 
 - [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
-- [Design note](docs/design-note.md) · [Decisions waiting for the owner](docs/decisions.md)
+- [Design note](docs/design-note.md) · [The owner's decisions](docs/decisions.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Getting help](SUPPORT.md) · [Licence](LICENSE)
 
 ## Trying the skeleton

@@ -8,9 +8,9 @@ tags: [roadmap, planning]
 
 # Roadmap
 
-Recon Calculator is a calculator for the desktop: plain sums, scientific sums, graphs, step-by-step algebra, unit and money conversion, loans, and tax estimates. It is a Recon-branded extra app: it stands alone and has no job in the RT apps' writing and publishing workflow. **It works on your own computer and sends nothing anywhere.** It isn't scheduled: the owner starts building when he chooses.
+Recon Calculator is a calculator for the desktop: plain sums, scientific sums, graphs, step-by-step algebra, unit and money conversion, loans, and tax estimates. It is a Recon-branded extra app: it stands alone and has no job in the RT apps' writing and publishing workflow. **It works on your own computer and sends nothing anywhere.** The owner said to start building on 7 December 2026.
 
-This plan was written on 1 December 2026. The reasons for the main choices are in the [design note](docs/design-note.md), and the questions the owner still has to answer are in [decisions](docs/decisions.md). Only the skeleton exists (a window that draws the shared themes and refuses the internet), so every status below is *Planned*. The owner has not yet said to start step zero.
+This plan was written on 1 December 2026. The reasons for the main choices are in the [design note](docs/design-note.md), and the owner's answers to the eight questions are in [decisions](docs/decisions.md). Only the skeleton exists (a window that draws the shared themes and refuses the internet), so every status below is *Planned*. Step zero and the alpha are the work in hand.
 
 > [!TIP]
 > This file is written in Markdown, so it looks best opened in RT Markdown Reader.
@@ -86,7 +86,7 @@ The alpha, on all three systems and ready for anyone.
 | Feature | Size | Details |
 |---|:-:|---|
 | Windows, Mac and Linux installers | M | Built and tested by the automated tests on all three. Mac and Linux are tested on real machines only if the owner has them (decision 6). |
-| Updates | S | By the owner's choice in [decision 7](docs/decisions.md): either the app checks for a new version, or it never goes online and you download updates yourself. |
+| Updates | S | The app checks for a new version. It asks the first time, can be switched off, and sends only the request for the version number ([decision 7](docs/decisions.md)). |
 | Reading it out | S | A screen reader says each key, the sum and the answer; the display has a live region. Large-text mode. |
 | Help page and privacy page | S | One page that says in plain words what the app keeps (history, settings) and what it never does (send anything). |
 | Settings you can move | S | Digits shown, decimal point or comma, thousands separator, and which look. Export and import as a file. |
@@ -177,7 +177,7 @@ The alpha, on all three systems and ready for anyone.
 
 ## Ongoing — Polish & distribution
 
-- An icon and banner by the owner's chosen artist or process. **The icon in the repository is a placeholder** (a calculator at dusk, one lamp, no people, no symbols) and must be replaced before 0.1.0.
+- An icon and banner by the owner's chosen artist or process. **The icon in the repository is a placeholder** (a calculator at dusk, one lamp, no people, no symbols). The owner wants the real one now (7 December 2026): he picks from options, and his pick replaces it.
 - `THIRD_PARTY_NOTICES.md` kept in step with every library, with the licence read from the package.
 - A website page at recontowers.com once there is a release.
 - Release builds from the tag, signed where the owner has certificates.

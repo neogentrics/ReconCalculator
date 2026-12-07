@@ -1,6 +1,6 @@
 # Design note: how Recon Calculator is built
 
-Written 1 December 2026 by the Dev Department, with the [roadmap](../ROADMAP.md). For each main choice: the options, what each costs, and the pick with its reason. Nothing here is decided until the owner answers the [decisions](decisions.md); building starts only when he says so. Licence facts were read from the package registries on 1 December 2026 (npm's and PyPI's own licence fields) and are marked **check** where step zero must confirm them from the real files shipped. This is not legal advice.
+Written 1 December 2026 by the Dev Department, with the [roadmap](../ROADMAP.md). For each main choice: the options, what each costs, and the pick with its reason. The owner accepted all the picks on 7 December 2026 ([decisions](decisions.md)) and said to start building. Licence facts were read from the package registries on 1 December 2026 (npm's and PyPI's own licence fields) and are marked **check** where step zero must confirm them from the real files shipped. This is not legal advice.
 
 ## The rule that shapes everything: it sends nothing
 
@@ -8,7 +8,7 @@ A calculator is trusted with real numbers: a salary, a loan, a tax figure. So th
 
 - The window loads only its own files. The app refuses every web request (`src/main/main.js`), the page's own policy says "connect nowhere" (`default-src 'none'`), and `test/private.test.cjs` fails if the code gains a way out (`fetch`, a socket, a web address in a page).
 - No account, no analytics, no crash reporter, no "improve the product" switch. Not even a default-off one.
-- The two exceptions are written down before they exist and each is off until the person turns it on: **currency rates** (v1.6, decision 4) and, only if the owner chooses it, **checking for a new version** (decision 7). For each, the app may reach one named address, asks for nothing but the rate list or the version number, and says so on the privacy page. Adding either means adding that one address to the one place in `main.js` that lists addresses, plus a test.
+- The two exceptions are written down before they exist and neither happens until the person says yes: **currency rates** (v1.6, decision 4) and **checking for a new version** (decision 7: it asks the first time and can be switched off). For each, the app may reach one named address, asks for nothing but the rate list or the version number, and says so on the privacy page. Adding either means adding that one address to the one place in `main.js` that lists addresses, plus a test.
 - What is kept on the computer: history, settings, saved scenarios. All in one folder, with a button to clear each and a switch to keep none.
 
 ## 1. What the app is written in

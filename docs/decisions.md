@@ -1,8 +1,10 @@
-# Decisions for the owner
+# The owner's decisions
 
-The questions the plan needs answered before building starts, in plain words. Each has six choices: four real ones (A to D), **E** for "something else, and I'll say what" and **F** for "none of these / leave it for now". The recommended choice is first and marked. The reasons are in the [design note](design-note.md). Answering is not yet a go for building: step zero and the alpha start only when the owner says so. Nothing is answered yet.
+The questions the plan needed answered before building starts, in plain words. Each has six choices: four real ones (A to D), **E** for "something else, and I'll say what" and **F** for "none of these / leave it for now". The recommended choice is first and marked. The reasons are in the [design note](design-note.md). **The owner answered on 7 December 2026: he accepted the recommended choice (A) on all eight**, changed the icon part of question 8, and said to start building. No release, tag or publishing without his yes.
 
 ## 1. What is the app built with?
+
+**Answered 7 December 2026: A.** Electron and plain JavaScript, like the suite apps.
 
 - **A. Electron and plain JavaScript, like Reader, Story Tracker, Author Desk, Press and Audio Studio. (Recommended)** The shared looks work as they are, the same installers and tests, and phone later by sharing the code. Cost: a big installer, and a different stack from Media Player.
 - **B. C# and Avalonia, like Recon Media Player.** The language you know. Cost: the shared looks need a converter, and the best free algebra engine is not C#.
@@ -12,6 +14,8 @@ The questions the plan needs answered before building starts, in plain words. Ea
 - **F. None: leave it until Media Player's stack is settled.**
 
 ## 2. What comes first after the plain calculator?
+
+**Answered 7 December 2026: A.** The roadmap's order stays.
 
 The roadmap order is: plain, scientific and units, money, graphs, steps, currency, tax.
 
@@ -24,6 +28,8 @@ The roadmap order is: plain, scientific and units, money, graphs, steps, currenc
 
 ## 3. The algebra engine for "show the work"
 
+**Answered 7 December 2026: A.** SymPy in Pyodide, confirmed or replaced by step zero's measurements.
+
 - **A. SymPy in Pyodide, decided by step zero's measurements. (Recommended)** The most complete free engine (BSD). Cost: it adds weight and a few seconds on the first algebra problem, and we still write the steps ourselves.
 - **B. Nerdamer (Apache-2.0).** Lighter and faster to start, less complete. We'd fill the gaps with our own rules.
 - **C. Write our own small engine for the school-level problems only.** No library, full control, and no limits from anyone's licence. Cost: a lot of work and fewer problem kinds.
@@ -35,6 +41,8 @@ No GPL or AGPL engine is on the list (Maxima, Giac, SageMath and others): a GPL 
 
 ## 4. Currency rates: the one online feature
 
+**Answered 7 December 2026: A.** Currency rates are off until turned on; one named address, rates only.
+
 - **A. Off until you turn it on; one named address, rates only, shown with their date. (Recommended)** The app stays private by default and still converts when you want it to. The source (for example the European Central Bank's free daily rates, or a service built on them) is chosen in v1.6 after a licence check.
 - **B. Never online: you type the rate yourself, and the app shows an old sample list clearly marked out of date.** Fully private; less useful.
 - **C. On from the start.** More convenient. Breaks the promise that nothing is ever sent without you turning something on.
@@ -43,6 +51,8 @@ No GPL or AGPL engine is on the list (Maxima, Giac, SageMath and others): a GPL 
 - **F. None: decide at v1.6.**
 
 ## 5. Tax estimates: how far
+
+**Answered 7 December 2026: A.** US federal income tax for one year, plus the quarterly payment for self-employed people.
 
 - **A. US federal income tax for one year, plus the quarterly payment for self-employed people. (Recommended)** One clear scope, matches an author's needs, and each year is a data file.
 - **B. Add US state income tax** for the states you name. Useful, and each state is more yearly data to keep right.
@@ -53,6 +63,8 @@ No GPL or AGPL engine is on the list (Maxima, Giac, SageMath and others): a GPL 
 
 ## 6. Which systems does the alpha run on?
 
+**Answered 7 December 2026: A.** The alpha is for Windows; the automated tests run on all three systems.
+
 - **A. Windows only for the alpha, built and tested by the automated tests on all three; Mac and Linux fully supported from 1.0. (Recommended)** The same as Media Player's choice. You test on the machine you have.
 - **B. All three from the first alpha.** Needs a Mac and a Linux machine to hand around.
 - **C. Windows and Linux (with the Linux box you have), Mac at 1.0.**
@@ -61,6 +73,8 @@ No GPL or AGPL engine is on the list (Maxima, Giac, SageMath and others): a GPL 
 - **F. None: ask me when we get there.**
 
 ## 7. Does the app check for new versions?
+
+**Answered 7 December 2026: A.** The app checks for new versions, asks the first time, and can be switched off.
 
 Every suite app so far looks for updates on GitHub, which is a trip over the internet. This app's promise is that it sends nothing.
 
@@ -72,6 +86,8 @@ Every suite app so far looks for updates on GitHub, which is a trip over the int
 - **F. None: decide at 1.0.**
 
 ## 8. The icon and banner
+
+**Answered 7 December 2026: A.** Changed by the owner: **the app gets its icon now**, not at the alpha. He is shown options before one is final.
 
 The icon in the repository is a placeholder I drew: a calculator body at dusk, lit by one lamp, no people and no symbols. The brand look is dusk or night with one light source.
 
