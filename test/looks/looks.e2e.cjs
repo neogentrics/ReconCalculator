@@ -34,7 +34,7 @@ const SCREENS = {
   },
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
-  help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd', 'help note': '#help .hint', 'help close': '#help-close' },
+  help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd', 'help notes': '#help .hint', 'help close': '#help-close' },
 };
 
 /** Put sample words on a screen, the way the app writes them. */
@@ -214,7 +214,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     // A narrow window, where the history lies over the keypad.
     await win.setViewportSize({ width: 380, height: 640 });
     await win.evaluate(() => { document.getElementById('history').hidden = false; });
-    bad.push(...await readable({ 'narrow: history sums': '.h-sum', 'narrow: history answers': '.h-answer', 'narrow: history title': '.history h2', 'narrow: toolbar': '.toolbar label, .toolbar button' }));
+    bad.push(...await readable({ 'narrow: history sums': '.h-sum', 'narrow: history answers': '.h-answer', 'narrow: history title': '.history h2', 'narrow: toolbar': '.toolbar select, .toolbar button' }));
     await win.setViewportSize({ width: 760, height: 720 });
     return bad;
   }

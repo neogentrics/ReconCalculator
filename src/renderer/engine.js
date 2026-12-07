@@ -19,7 +19,7 @@
 (function (root) {
   const Fraction = typeof require === 'function' ? require('fraction.js') : root.Fraction;
 
-  const MAX_LENGTH = 10000;      // characters in a sum
+  const MAX_LENGTH = 50000;      // characters in a sum: room for any answer put back into one
   const MAX_DIGITS = 20000;      // digits in either half of a fraction
   const MAX_EXPONENT = 10000;    // 1e10000
   const MAX_DEPTH = 200;         // brackets or signs inside each other
@@ -245,7 +245,38 @@
     return minus ? `(${text})` : text;
   }
 
-  const api = { evaluate, format, literal, zero: () => new Fraction(0n, 1n) };
+  /**
+   * The plus-or-minus key: change the sign of the number or bracket the sum ends with. After + it is bracketed, 5 + (−3);
+   * a percent is not, since 200 + (−10%) would no longer take a tenth of 200.
+   */
+  function toggleSign(text) {
+    const sum = text.replace(/\s+$/, '');
+    if (!sum) return '−';
+    const percent = sum.endsWith('%');
+    const body = percent ? sum.slice(0, -1) : sum;
+    let start;
+    if (body.endsWith(')')) {
+      let depth = 0;
+      for (start = body.length - 1; start >= 0; start--) {
+        if (body[start] === ')') depth += 1;
+        if (body[start] === '(' && --depth === 0) break;
+      }
+      if (start < 0) return text;
+      const bracketed = /^\([-−](\d[\d,]*(?:\.\d*)?|\.\d+)\)$/.exec(body.slice(start));
+      if (bracketed) return body.slice(0, start) + bracketed[1] + (percent ? '%' : '');
+    } else {
+      const found = /(?:\d[\d,]*(?:\.\d*)?|\.\d+)(?:[eE][+\-−]?\d+)?$/.exec(body);
+      if (!found) return text;
+      start = found.index;
+    }
+    const before = sum.slice(0, start);
+    const operand = sum.slice(start);
+    if (/(^|[(+\-−–*×·/÷xX]|\bof)\s*[-−]$/.test(before)) return before.slice(0, -1) + operand;
+    if (percent || /(^|\()\s*$/.test(before)) return `${before}−${operand}`;
+    return `${before}(−${operand})`;
+  }
+
+  const api = { evaluate, format, literal, toggleSign };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Calc = api;
 }(this));

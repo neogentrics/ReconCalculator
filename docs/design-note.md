@@ -89,7 +89,7 @@ Taken from `neogentrics/recon-theme` at **v0.4.0** (26 themes, three finishes) w
 
 ## 5. Where things are kept
 
-A settings file and a history file in the app's own user folder (the skeleton uses the page's local storage for the two theme choices for now; v0.1.0 moves them to files so they can be exported). Nothing is encrypted at first: a tax scenario is private, but it sits in the same place as the person's other files on their own computer. Whether saved scenarios need a lock is a question for v1.7. The suite's other apps' notes on keeping private data (RT Author Desk's design for a private vault) are the thing to read first.
+A settings file and a history file in the app's own user folder (`settings.json` and `history.json`, from 0.1.0-alpha.1), so they can be exported later. Memory is not saved. Nothing is encrypted at first: a tax scenario is private, but it sits in the same place as the person's other files on their own computer. Whether saved scenarios need a lock is a question for v1.7. The suite's other apps' notes on keeping private data (RT Author Desk's design for a private vault) are the thing to read first.
 
 ## 6. Tax estimates: how to stay honest
 
@@ -125,6 +125,12 @@ It **is**: the repository, the policy files, the theme taken in at v0.4.0 with i
 - History and Help sit beside the title: at the bright right end of the toolbar their finished buttons fell to 4.37:1 (Sepia and Red, Metallic).
 - Clear history has no finish of its own (4.54:1 on Blue, Glass).
 - In a narrow window the history takes the keypad's place instead of lying over it, since Glass is see-through.
+
+### The alpha, and sending nothing
+
+On Linux, the packaged app was started under `strace`: no data is written to any internet socket. Chromium does one thing of its own: it connects a UDP socket towards a public IPv6 address (2001:4860:4860::8888) to ask the system whether IPv6 has a route, and closes it without sending. No packet leaves the computer. This has not been traced on Windows.
+
+Besides refusing every web request, the app now tells Chromium to resolve no names, turns the spell checker off (it would download dictionaries), refuses every permission and has no menu links. `test/app.e2e.cjs` starts a server on the computer and checks that neither the page nor the app can reach it.
 
 The other three step-zero tasks (the algebra engine, writing steps, the tax and currency sources) are not done. They decide v1.4 and later, not the alpha.
 

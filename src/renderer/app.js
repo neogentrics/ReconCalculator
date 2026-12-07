@@ -1,12 +1,24 @@
 'use strict';
-// The skeleton's one job: draw the theme picker from the shared list, and apply the choice.
-// Rules from recon-theme's docs/adopting.md: no theme id is written here; "Auto" is this app's own first choice; a saved
+// The screens: the keys and the keyboard, the answer, memory, history, copy, and the shared look.
+// All arithmetic is engine.js; nothing here works with a float. One rule above the rest: the answer on screen always
+// belongs to the sum on screen, so any change to the sum takes the old answer away.
+// From recon-theme's docs/adopting.md: no theme id is written here; "Auto" is this app's own first choice; a saved
 // name moves once (the marker below), never on every start.
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
+const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
+const MAX_SUMS = 500;
 
-const get = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
-const set = (key, value) => { try { localStorage.setItem(key, value); } catch { /* the choice just isn't kept */ } };
+const $ = (id) => document.getElementById(id);
+const input = $('sum');
+const narrow = window.matchMedia('(max-width: 599px)');
+
+let settings;
+let sums = [];             // the history, newest first
+let memory = null;         // an exact value, or null when memory is empty; forgotten when the app closes
+let result = null;         // the exact value of the sum on screen, once worked out
+let fresh = false;         // just after =: a digit starts a new sum, a sign carries on from the answer
+let worked = '';           // the sum `result` belongs to
 
 function resolveTheme(saved, list) {
   if (saved === 'auto') return 'auto';
@@ -14,20 +26,243 @@ function resolveTheme(saved, list) {
   return found ? found.id : DEFAULT_THEME;     // an unknown name falls back, never a blank page
 }
 
-function apply(list, choice, look) {
+function applyLook(list) {
   const root = document.documentElement;
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const id = choice === 'auto' ? list.themes.find((t) => t.tone === (dark ? 'dark' : 'light')).id : choice;
+  const id = settings.theme === 'auto' ? list.themes.find((t) => t.tone === (dark ? 'dark' : 'light')).id : settings.theme;
   const theme = list.themes.find((t) => t.id === id);
   root.dataset.theme = theme.id;
   root.dataset.tone = theme.tone;
-  root.dataset.surface = theme.flat ? 'solid' : look;     // High Contrast takes no finish
+  root.dataset.surface = theme.flat ? 'solid' : settings.look;     // High Contrast takes no finish
 }
 
+const failed = (what) => (err) => say(`${what}: ${err.message}`);
+const saveSettings = () => window.calc.saveSettings(settings).catch(failed('Your settings could not be saved'));
+const saveHistory = () => window.calc.saveHistory(sums).catch(failed('Your history could not be saved'));
+
+let saidTimer;
+function say(text) {
+  clearTimeout(saidTimer);
+  $('said').textContent = text;
+  saidTimer = setTimeout(() => { $('said').textContent = ''; }, 4000);
+}
+
+// ---- The display
+
+/** How a value is shown: "0.3", or "≈ 0.3333333333" when it had to be rounded. */
+function shown(value) {
+  const f = Calc.format(value, settings.digits);
+  return { ...f, line: f.exact ? f.text : `≈ ${f.text}` };
+}
+
+function about(f) {
+  if (f.exact) return '';
+  if (!f.fraction || f.fraction.length > 60) return 'Rounded.';
+  return f.repeating ? `Rounded. Exactly ${f.fraction} = ${f.repeating}, where the part in brackets repeats.` : `Rounded. Exactly ${f.fraction}.`;
+}
+
+function showAnswer() {
+  const f = shown(result);
+  $('answer').className = f.line.length > 20 ? 'long' : '';
+  $('answer').textContent = f.line;
+  $('detail').textContent = about(f);
+}
+
+function forget() {
+  result = null;
+  fresh = false;
+  $('answer').className = '';
+  $('answer').textContent = '';
+  $('detail').textContent = '';
+}
+
+function setSum(text, caret = text.length) {
+  input.value = text;
+  input.setSelectionRange(caret, caret);
+  if (caret === text.length) input.scrollLeft = input.scrollWidth;
+  forget();
+}
+
+/** Work out the sum on screen. Returns whether there is an answer. */
+function work() {
+  if (result) return true;
+  if (!input.value.trim()) return false;
+  const got = Calc.evaluate(input.value);
+  if (!got.ok) {
+    forget();
+    $('answer').className = 'error';
+    $('answer').textContent = got.error;
+    return false;
+  }
+  result = got.value;
+  worked = input.value.trim().replace(/\s*=$/, '');
+  showAnswer();
+  return true;
+}
+
+function equals() {
+  if (!work()) return;
+  fresh = true;
+  if (settings.keepHistory && sums[0] !== worked) {
+    sums = [worked, ...sums].slice(0, MAX_SUMS);
+    saveHistory();
+    drawHistory();
+  }
+}
+
+// ---- The keys
+
+const CARRIES_ON = /^\s*([+\-−*×·/÷xX%]|of)/;     // after =, these work on the answer
+
+/** Before something is put into the sum just after =: start again, or start from the answer. */
+function begin(text) {
+  if (!fresh) return;
+  setSum(CARRIES_ON.test(text) ? Calc.literal(result) : '');
+}
+
+function insert(text) {
+  begin(text);
+  const from = input.selectionStart;
+  const to = input.selectionEnd;
+  let added = text;
+  if (from === 0) added = added.replace(/^ /, '');
+  setSum(input.value.slice(0, from) + added + input.value.slice(to), from + added.length);
+}
+
+function backspace() {
+  let from = input.selectionStart;
+  const to = input.selectionEnd;
+  if (from === to) {
+    const sign = /( of | [+−×÷] |.)$/s.exec(input.value.slice(0, from));
+    if (!sign) return;
+    from -= sign[1].length;
+  }
+  setSum(input.value.slice(0, from) + input.value.slice(to), from);
+}
+
+function plusMinus() {
+  if (fresh) setSum(Calc.literal(result));
+  setSum(Calc.toggleSign(input.value));
+}
+
+function drawMemory() {
+  const f = memory && shown(memory);
+  $('memory').textContent = f ? `M ${f.exact ? '=' : '≈'} ${f.text}` : '';
+}
+
+function addToMemory(sign) {
+  if (!work()) return;
+  const value = sign > 0 ? result : result.neg();
+  memory = memory ? memory.add(value) : value;
+  drawMemory();
+  fresh = true;
+}
+
+const ACTIONS = {
+  clear: () => setSum(''),
+  back: backspace,
+  sign: plusMinus,
+  equals,
+  'm-add': () => addToMemory(1),
+  'm-sub': () => addToMemory(-1),
+  mr: () => { if (memory) insert(Calc.literal(memory)); },
+  mc: () => { memory = null; drawMemory(); },
+};
+
+// ---- Copy: what was shown, to the last digit
+
+async function copy(whole) {
+  if (!result) { say('There is no answer to copy yet.'); return; }
+  const f = shown(result);
+  try {
+    await window.calc.copy(whole ? `${worked} ${f.exact ? '=' : '≈'} ${f.text}` : f.text);
+    say(whole ? 'Copied the sum and its answer.' : 'Copied the answer.');
+  } catch (err) {
+    failed('It could not be copied')(err);
+  }
+}
+
+// ---- History
+
+function line(sum) {
+  const got = Calc.evaluate(sum);
+  if (!got.ok) return got.error;
+  const f = shown(got.value);
+  return f.exact ? `= ${f.text}` : f.line;
+}
+
+function drawHistory() {
+  $('history-list').replaceChildren(...sums.map((sum) => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'history-item';
+    for (const [cls, text] of [['h-sum', sum], ['h-answer', line(sum)]]) {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      button.append(span);
+    }
+    button.addEventListener('click', () => {
+      setSum(sum);
+      work();
+      fresh = true;
+      if (narrow.matches) showHistory(false);
+      input.focus();
+    });
+    li.append(button);
+    return li;
+  }));
+  $('history-keep').checked = settings.keepHistory;
+  $('history-note').textContent = !settings.keepHistory
+    ? `History is off: new sums are not saved.${sums.length ? ' These stay until you clear them.' : ''}`
+    : sums.length ? '' : 'No sums yet.';
+}
+
+function showHistory(open) {
+  $('history').hidden = !open;
+  $('history-toggle').setAttribute('aria-expanded', String(open));
+}
+
+// ---- The keyboard
+
+function onKey(event) {
+  if ($('help').open) return;
+  const { key } = event;
+  const command = event.ctrlKey || event.metaKey;
+  const on = event.target;
+  if (command && !event.altKey) {
+    const memoryKey = event.ctrlKey && !event.shiftKey && { p: 'm-add', q: 'm-sub', r: 'mr', l: 'mc' }[key.toLowerCase()];
+    if (memoryKey) {
+      event.preventDefault();
+      ACTIONS[memoryKey]();
+    } else if (key.toLowerCase() === 'c' && (event.shiftKey || (input.selectionStart === input.selectionEnd && String(getSelection()) === ''))) {
+      event.preventDefault();
+      copy(event.shiftKey);
+    }
+    return;
+  }
+  if (key === 'Escape') {
+    event.preventDefault();
+    ACTIONS.clear();
+    input.focus();
+  } else if (key === 'F9') {
+    event.preventDefault();
+    plusMinus();
+  } else if ((key === 'Enter' && (on === input || on === document.body)) || key === '=') {
+    event.preventDefault();
+    equals();
+  } else if (on !== input && on.tagName !== 'SELECT' && /^[\d.+\-*/%()]$/.test(key)) {
+    input.focus();                // typing with a button in focus still types into the sum
+  }
+}
+
+// ---- Start
+
 async function start() {
-  const list = await window.calc.themes();
-  const picker = document.getElementById('theme');
-  const lookPicker = document.getElementById('look');
+  const [list, saved] = await Promise.all([window.calc.themes(), window.calc.load()]);
+  const picker = $('theme');
+  const lookPicker = $('look');
   picker.append(new Option('Auto (follow the system)', 'auto'));
   for (const group of list.groups) {
     const members = list.themes.filter((t) => t.group === group.id);
@@ -37,24 +272,69 @@ async function start() {
     for (const t of members) heading.append(new Option(t.label, t.id));
     picker.append(heading);
   }
-  // First start, or one before the marker: take the saved name through the one function, then save the marker.
-  let choice = get('theme') || 'auto';
-  if (Number(get('themeNamesMoved') || 0) < MOVED) {
-    choice = resolveTheme(choice, list);
-    set('theme', choice);
-    set('themeNamesMoved', String(MOVED));
-  } else {
-    choice = resolveTheme(choice, list);
+  for (const n of DIGITS) $('digits').append(new Option(String(n), String(n)));
+
+  const was = saved.settings;
+  settings = {
+    // The saved name goes through the one function; the marker is saved, so a later release never switches a person back.
+    theme: resolveTheme(was.theme || 'auto', list),
+    themeNamesMoved: Math.max(MOVED, Number(was.themeNamesMoved) || 0),
+    look: ['solid', 'metallic', 'glass'].includes(was.look) ? was.look : 'solid',
+    digits: DIGITS.includes(was.digits) ? was.digits : 10,
+    keepHistory: was.keepHistory !== false,
+    historyOpen: was.historyOpen !== false,
+  };
+  sums = saved.history;
+  saveSettings();
+
+  picker.value = settings.theme;
+  lookPicker.value = settings.look;
+  $('digits').value = String(settings.digits);
+  $('version').textContent = `Version ${saved.version}`;
+  applyLook(list);
+  drawHistory();
+  showHistory(settings.historyOpen && !narrow.matches);
+
+  picker.addEventListener('change', () => { settings.theme = picker.value; saveSettings(); applyLook(list); });
+  lookPicker.addEventListener('change', () => { settings.look = lookPicker.value; saveSettings(); applyLook(list); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyLook(list));
+  $('digits').addEventListener('change', () => {
+    settings.digits = Number($('digits').value);
+    saveSettings();
+    if (result) showAnswer();
+    drawMemory();
+    drawHistory();
+  });
+
+  // The mouse leaves the caret where it is; Tab still reaches every key.
+  document.querySelector('.keys').addEventListener('mousedown', (event) => event.preventDefault());
+  for (const key of document.querySelectorAll('.key')) {
+    key.addEventListener('click', () => (key.dataset.act ? ACTIONS[key.dataset.act]() : insert(key.dataset.insert)));
   }
-  let look = get('look') || 'solid';
-  if (!['solid', 'metallic', 'glass'].includes(look)) look = 'solid';
-  picker.value = choice;
-  lookPicker.value = look;
-  const redraw = () => apply(list, choice, look);
-  picker.addEventListener('change', () => { choice = picker.value; set('theme', choice); redraw(); });
-  lookPicker.addEventListener('change', () => { look = lookPicker.value; set('look', look); redraw(); });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
-  redraw();
+  // Typing or pasting straight after = starts again, or carries on from the answer.
+  input.addEventListener('beforeinput', (event) => {
+    if (!fresh) return;
+    if (event.inputType === 'insertText' && event.data?.trim()) begin(event.data);
+    else if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') setSum('');
+  });
+  input.addEventListener('input', forget);
+  input.addEventListener('mousedown', () => { fresh = false; });
+  input.addEventListener('keydown', (event) => { if (/^(Arrow|Home|End)/.test(event.key)) fresh = false; });
+  document.addEventListener('keydown', onKey);
+
+  $('copy-answer').addEventListener('click', () => copy(false));
+  $('copy-sum').addEventListener('click', () => copy(true));
+  $('history-toggle').addEventListener('click', () => {
+    const open = $('history').hidden;
+    showHistory(open);
+    if (!narrow.matches) { settings.historyOpen = open; saveSettings(); }
+  });
+  $('history-keep').addEventListener('change', () => { settings.keepHistory = $('history-keep').checked; saveSettings(); drawHistory(); });
+  $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
+  $('help-open').addEventListener('click', () => $('help').showModal());
+  $('help-close').addEventListener('click', () => $('help').close());
+
+  input.focus();
   document.documentElement.dataset.ready = '1';
 }
 

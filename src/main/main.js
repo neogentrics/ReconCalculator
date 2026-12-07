@@ -1,35 +1,53 @@
 'use strict';
-// Recon Calculator: the window, and nothing else yet. The rules this file keeps from the first day:
+// Recon Calculator: the window, and the two files it keeps. The rules this file keeps from the first day:
 //  - the page is a local file and cannot reach the network (every web request is refused below);
 //  - no page script can use Node, and the window cannot open another window or go to another page.
 // When currency rates arrive (a later version, off until the person turns them on), the one address they come from is
 // allowed here, by name, and nowhere else. docs/design-note.md has the reasons.
-const { app, BrowserWindow, ipcMain, session } = require('electron');
+const { app, BrowserWindow, clipboard, ipcMain, Menu, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { store } = require('./store');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
 const SMOKE = process.argv.includes('--smoke') || Boolean(process.env.RCALC_SMOKE);
+
+// A second lock under the refusal below: no name resolves, so nothing Chromium does on its own can find a server.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 
 /** The list of themes the shared theme ships. The picker is drawn from it; no theme id is written in this app. */
 function themeList() {
   return JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8'));
 }
 
+/** Only the editing keys: the usual Electron menu has links to web pages and a reload. */
+function menu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []), { role: 'editMenu' }]));
+}
+
 function open() {
+  const files = store(app.getPath('userData'));
   // Only the app's own files load. Anything else (http, https, ws, a remote font) is cancelled.
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     done({ cancel: !/^(file|devtools|chrome-extension):/i.test(details.url) });
   });
+  // The spell checker would download dictionaries. Nothing asks for the camera, the place or anything else.
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
+  menu();
   ipcMain.handle('themes', () => themeList());
+  ipcMain.handle('load', () => ({ settings: files.settings(), history: files.history(), version: app.getVersion() }));
+  ipcMain.handle('save-settings', (event, settings) => files.saveSettings(settings));
+  ipcMain.handle('save-history', (event, sums) => files.saveHistory(sums));
+  ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
 
   const win = new BrowserWindow({
     width: 720,
     height: 680,
     minWidth: 340,
-    minHeight: 480,
+    minHeight: 560,
     title: 'Recon Calculator',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.setMenuBarVisibility(false);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -37,8 +55,13 @@ function open() {
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   if (SMOKE) {
     win.webContents.once('did-finish-load', async () => {
-      // The page says it drew the picker from the list before the app reports that it started.
-      const ok = await win.webContents.executeJavaScript('document.documentElement.dataset.ready === "1"');
+      // The page says it started, and can do a sum, before the app reports that it started.
+      const ok = await win.webContents.executeJavaScript(`new Promise((done) => {
+        const check = () => document.documentElement.dataset.ready === '1'
+          ? done(Calc.format(Calc.evaluate('0.1 + 0.2').value).text === '0.3') : setTimeout(check, 50);
+        check();
+        setTimeout(() => done(false), 20000);
+      })`);
       console.log(ok ? 'rcalc: window loaded' : 'rcalc: window loaded but the page did not start');
       app.exit(ok ? 0 : 1);
     });
@@ -49,5 +72,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(open);
+  app.on('second-instance', () => {
+    const [win] = BrowserWindow.getAllWindows();
+    if (win?.isMinimized()) win.restore();
+    win?.focus();
+  });
   app.on('window-all-closed', () => app.quit());
 }
