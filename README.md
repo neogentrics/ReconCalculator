@@ -1,24 +1,66 @@
-# Recon Calculator
+<div align="center">
 
-A calculator for your own computer that **sends nothing anywhere**: plain and scientific sums, graphs, step-by-step algebra, unit conversion, loans and tax estimates. Built with Electron, for Windows, Mac and Linux.
+<a href="ROADMAP.md"><img src="docs/brand/banner.png" width="100%" alt="Recon Calculator by the Recon Towers Dev Department. Exact answers that stay on your computer."></a>
 
-Recon Calculator is a **Recon-branded extra app** by the Recon Towers Dev Department. It stands on its own and is not part of the writing and publishing workflow of the RT apps (Reader, Story Tracker, Press, Author Desk and Audio Studio).
+<br>
 
-[![Status](https://img.shields.io/badge/status-alpha%20in%20testing-9b1c31?style=for-the-badge&labelColor=150e22)](ROADMAP.md)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-1f6feb?style=for-the-badge&labelColor=150e22)](ROADMAP.md)
-[![Licence](https://img.shields.io/badge/licence-proprietary-f2b417?style=for-the-badge&labelColor=150e22)](LICENSE)
+[![Status: alpha in testing](docs/brand/badges/status.svg)](ROADMAP.md)
+[![Windows, macOS and Linux](docs/brand/badges/platforms.svg)](ROADMAP.md)
+[![Licence: proprietary](docs/brand/badges/licence.svg)](LICENSE)
 
-> **Status: the first alpha, 0.1.0-alpha.1, is out for testing.** The plain calculator works: exact answers, history, copy, memory and the shared looks (from [recon-theme](https://github.com/neogentrics/recon-theme) v0.4.0). It is a test build for Windows, not signed, on the [releases page](https://github.com/neogentrics/ReconCalculator/releases). Nothing here is a promise of a date. See the [roadmap](ROADMAP.md).
+**[Download](#download)** &nbsp;·&nbsp; **[What it does](#what-it-does-now)** &nbsp;·&nbsp; **[What's next](#whats-next)** &nbsp;·&nbsp; **[Roadmap](ROADMAP.md)** &nbsp;·&nbsp; **[What's new](CHANGELOG.md)** &nbsp;·&nbsp; **[Get help](SUPPORT.md)**
 
-## Documentation
+</div>
 
-- [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
-- [Design note](docs/design-note.md) · [The owner's decisions](docs/decisions.md)
-- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Getting help](SUPPORT.md) · [Licence](LICENSE)
+<br>
 
-## Trying it
+A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account.
 
-You need Node 22 or later. From the repository folder:
+Recon Calculator is a **Recon**-branded extra app from the Recon Towers Dev Department. It stands on its own. It isn't part
+of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
+
+> **Status: the first alpha, 0.1.0-alpha.1, is out for testing.** It is the plain calculator; the rest of the
+> [plan](ROADMAP.md) is still to come. Nothing here is a promise of a date.
+
+## Download
+
+Get it from the [releases page](https://github.com/neogentrics/ReconCalculator/releases). This test build is for Windows only.
+
+| File | What it is |
+|---|---|
+| `Recon-Calculator-Setup-<version>.exe` | Installs it for you only |
+| `Recon-Calculator-Portable-<version>.exe` | Nothing to install |
+
+The files are not signed, so Windows will warn you: choose **More info**, then **Run anyway**.
+
+### What it does now
+
+- **Exact answers.** 0.1 + 0.2 is 0.3, checked against a table of 500 known sums.
+- **Type or paste a whole sum,** with percent and brackets. Every key works from the keyboard.
+- **History and memory,** kept on your computer. Clear history with one button, or turn it off.
+- **Copy** the answer, or the whole sum.
+- **The shared Recon Towers themes and looks,** checked for readable contrast.
+
+### What's next
+
+These are plans, in order. None of them is built yet.
+
+- **Scientific and units.**
+- **Money:** loan and mortgage schedules, savings, tips, discounts.
+- **Graphs.**
+- **Show the work:** algebra and calculus answers with each step in plain words.
+- **Currency rates,** the one online feature, off until you turn it on.
+- **Tax estimates:** an estimate, not advice; not affiliated with the IRS.
+
+| | |
+|---|---|
+| [Roadmap](ROADMAP.md) | Every release, what is in it, and what is left for later |
+| [Design note](docs/design-note.md) | The main technical choices, with the options and the reasons |
+| [Decisions](docs/decisions.md) | The questions the plan needed answered, and the owner's answers |
+
+## Trying the code
+
+For people working on the code. You need Node 22 or later. From the repository folder:
 
 ```
 npm install
@@ -35,15 +77,10 @@ npm run smoke         the app starts and does a sum
 npm run dist:win      a Windows installer and a portable file, in dist/
 ```
 
-## What it is meant to do
+## Help, security and licence
 
-The alpha has the plain calculator, history, memory and the shared looks. The rest is not built yet; the order is in the [roadmap](ROADMAP.md).
-
-- **Private and offline:** no account, no analytics, nothing sent. A test fails if the code gains a way to the internet. The one planned exception, currency rates, is off until you turn it on.
-- **Always right:** exact numbers (0.1 + 0.2 is 0.3), checked against a table of known answers on all three systems.
-- **Basic, scientific and units:** keypad and keyboard, history, memory, 70 or so conversions.
-- **Money:** loan and mortgage schedules, savings, tips, discounts.
-- **Graphs.**
-- **Show the work:** algebra and calculus answers with every step in plain words, like SymbolLab, and an honest "no steps for this" when there are none.
-- **Tax estimates:** US federal income tax for one year and the quarterly payment for self-employed people. An estimate, not advice; not affiliated with the IRS.
-- **The shared looks:** all of the suite's themes, an Auto choice that follows your system, and three finishes (Solid, Metallic, Glass), all checked for readable contrast.
+- Something wrong, or an idea: use an [issue form](https://github.com/neogentrics/ReconCalculator/issues/new/choose). A wrong answer counts: include the sum you typed.
+- A security problem goes privately, as [SECURITY.md](SECURITY.md) says.
+- [Contributing](CONTRIBUTING.md): the source is public, but code contributions are by invitation only.
+- [Third-party notices](THIRD_PARTY_NOTICES.md): the open-source parts used, and their licences.
+- Proprietary: see the [licence](LICENSE).
