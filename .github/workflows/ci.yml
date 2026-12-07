@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, 'feature/**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -88,10 +89,34 @@ jobs:
           $portable = (Get-Item dist/Recon-Calculator-Portable-*.exe).FullName
           $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
-      # Kept for download only when someone runs this workflow by hand. This is not a release.
+      # Kept only when someone runs this workflow by hand, or for a release tag (the next job publishes it).
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
           name: recon-calculator-windows-test-build
           path: dist/*.exe
           retention-days: 14
+
+  # Only for a tag, and a tag is pushed only with the owner's yes. Publishes exactly the files tested above.
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, installer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: recon-calculator-windows-test-build
+          path: dist
+      - name: Create the release (a tag with a hyphen, such as -alpha.1, is a pre-release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")" ] || { echo "the tag and package.json disagree"; exit 1; }
+          (cd dist && sha256sum *.exe > SHA256SUMS.txt)
+          pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/SHA256SUMS.txt $pre --verify-tag             --title "Recon Calculator ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"

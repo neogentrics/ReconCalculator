@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### 0.1.0-alpha.1 (built, not released)
+### 0.1.0-alpha.1 (7 December 2026, test build)
 
 - The calculator: keypad and keyboard, whole sums typed or pasted, exact answers, percent, brackets, plus-minus, and errors in words.
 - History kept on this computer, with one button to clear it and a switch to turn it off. Copy the answer or the whole sum. Memory (M+, M−, MR, MC).

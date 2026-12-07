@@ -10,7 +10,7 @@ tags: [roadmap, planning]
 
 Recon Calculator is a calculator for the desktop: plain sums, scientific sums, graphs, step-by-step algebra, unit and money conversion, loans, and tax estimates. It is a Recon-branded extra app: it stands alone and has no job in the RT apps' writing and publishing workflow. **It works on your own computer and sends nothing anywhere.** The owner said to start building on 7 December 2026.
 
-This plan was written on 1 December 2026. The reasons for the main choices are in the [design note](docs/design-note.md), and the owner's answers to the eight questions are in [decisions](docs/decisions.md). The first alpha is built and being checked; it is not released (no tag, no Releases page). Everything after it is *Planned*.
+This plan was written on 1 December 2026. The reasons for the main choices are in the [design note](docs/design-note.md), and the owner's answers to the eight questions are in [decisions](docs/decisions.md). The first alpha was released as a test build on 7 December 2026. Everything after it is *Planned*.
 
 > [!TIP]
 > This file is written in Markdown, so it looks best opened in RT Markdown Reader.
@@ -26,7 +26,7 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
-| [First alpha](#first-alpha--010-alpha1) | A plain calculator you can trust | Built, not released |
+| [First alpha](#first-alpha--010-alpha1) | A plain calculator you can trust | Released for testing |
 | [v1.0](#v10--the-plain-calculator-finished) | The plain calculator, finished on all three systems | Planned |
 | [v1.1](#v11--scientific-and-units) | Scientific, and units | Planned |
 | [v1.2](#v12--money) | Money: loans, savings, percentages | Planned |

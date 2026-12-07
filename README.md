@@ -8,7 +8,7 @@ Recon Calculator is a **Recon-branded extra app** by the Recon Towers Dev Depart
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-1f6feb?style=for-the-badge&labelColor=150e22)](ROADMAP.md)
 [![Licence](https://img.shields.io/badge/licence-proprietary-f2b417?style=for-the-badge&labelColor=150e22)](LICENSE)
 
-> **Status: the first alpha is built, not released.** The plain calculator works: exact answers, history, copy, memory and the shared looks (from [recon-theme](https://github.com/neogentrics/recon-theme) v0.4.0). There is no release and no download. Nothing here is a promise of a date. See the [roadmap](ROADMAP.md).
+> **Status: the first alpha, 0.1.0-alpha.1, is out for testing.** The plain calculator works: exact answers, history, copy, memory and the shared looks (from [recon-theme](https://github.com/neogentrics/recon-theme) v0.4.0). It is a test build for Windows, not signed, on the [releases page](https://github.com/neogentrics/ReconCalculator/releases). Nothing here is a promise of a date. See the [roadmap](ROADMAP.md).
 
 ## Documentation
 
