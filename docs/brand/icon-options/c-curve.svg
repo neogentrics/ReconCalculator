@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Option C: a curve at dusk, its high point is the light. No people, no eyes, no occult symbols. One light source. Drawn by hand. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2d78"/><stop offset=".55" stop-color="#1d1840"/><stop offset="1" stop-color="#0b1230"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcd8f5"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#04030f" flood-opacity=".55"/></filter>
+    <radialGradient id="lamp" gradientUnits="userSpaceOnUse" cx="256" cy="176" r="250"><stop offset="0" stop-color="#ffca5f" stop-opacity=".55"/><stop offset="1" stop-color="#ffca5f" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#sky)"/>
+  <path d="M96 116v300M96 416h324" stroke="#8d83d6" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M176 116v300M256 116v300M336 116v300M96 336h324M96 256h324M96 176h324" stroke="#8d83d6" stroke-opacity=".25" stroke-width="6" fill="none"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#lamp)"/>
+  <g filter="url(#sh)"><path d="M104 380C176 380 188 176 256 176S336 340 420 112" stroke="url(#white)" stroke-width="32" stroke-linecap="round" fill="none"/></g>
+  <circle cx="256" cy="176" r="36" fill="url(#gold)"/>
+</svg>

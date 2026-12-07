@@ -1,0 +1,26 @@
+/* Only this app's own layout. Colours, fonts and the three looks come from shared/theme, never copied here. */
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--desk);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: calc(15px * var(--font-scale));
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  background: var(--chrome);
+}
+.bar h1 { font-size: 1.1em; margin: 0 auto 0 0; }
+.bar select {
+  background: var(--page);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+main { padding: 16px; }
+.note { background: var(--page); color: var(--text); border-radius: var(--radius); padding: 12px 14px; line-height: 1.5; }
