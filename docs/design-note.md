@@ -85,7 +85,7 @@ Taken from `neogentrics/recon-theme` at **v0.4.0** (26 themes, three finishes) w
 - **The saved-name move runs once, with a marker** (`themeNamesMoved: 4`), as `docs/adopting.md` in recon-theme asks. A new app has nothing to move, but it saves the marker on first start, so a later release never switches a person back.
 - **Contrast with margin.** Step zero brings in recon-theme's contrast tests for this app's own screens and wants **4.7:1 or more**, on Windows, Mac and Linux (`LOOKS_MARGIN=0.2`), over every theme and look. Anything unreadable is reported to the theme repo; the copy is never edited here.
 - Text on a button uses `var(--on-accent)`, never white.
-- **Brand:** dusk and night, one light source (a lamp at the keys, a lit display), no people and no occult or alchemy symbols. The icon in `build/icon.svg` is a placeholder.
+- **Brand:** dusk and night, one light source (a lamp at the keys, a lit display), no people and no occult or alchemy symbols. The icon in `build/icon.svg` is the owner's pick of 7 December 2026: keys, a graph on the screen, and the lit equals key.
 
 ## 5. Where things are kept
 
