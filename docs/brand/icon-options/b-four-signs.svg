@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Option B: four keys, the equals key is the light. No people, no eyes, no occult symbols. One light source. Drawn by hand. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2d78"/><stop offset=".55" stop-color="#1d1840"/><stop offset="1" stop-color="#0b1230"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcd8f5"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#04030f" flood-opacity=".55"/></filter>
+    <radialGradient id="lamp" gradientUnits="userSpaceOnUse" cx="366" cy="366" r="260"><stop offset="0" stop-color="#ffca5f" stop-opacity=".40"/><stop offset="1" stop-color="#ffca5f" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#sky)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#lamp)"/>
+  <g filter="url(#sh)"><rect x="80" y="80" width="164" height="164" rx="22" fill="url(#white)"/><rect x="268" y="80" width="164" height="164" rx="22" fill="url(#white)"/><rect x="80" y="268" width="164" height="164" rx="22" fill="url(#white)"/><rect x="268" y="268" width="164" height="164" rx="22" fill="url(#gold)"/></g>
+  <g stroke="#2b2260" stroke-width="26" stroke-linecap="round" fill="none"><path d="M162 122v80M122 162h80"/><path d="M310 162h80"/><path d="M134 322l56 56M190 322l-56 56"/><path d="M312 328h76M312 372h76"/></g>
+</svg>
