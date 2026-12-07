@@ -177,7 +177,7 @@ The alpha, on all three systems and ready for anyone.
 
 ## Ongoing — Polish & distribution
 
-- An icon and banner by the owner's chosen artist or process. **The icon in the repository is a placeholder** (a calculator at dusk, one lamp, no people, no symbols). The owner wants the real one now (7 December 2026): he picks from options, and his pick replaces it.
+- The icon is done: the owner picked it on 7 December 2026 (calculator keys at dusk with a graph on the screen, `build/icon.svg`). A banner is still to make.
 - `THIRD_PARTY_NOTICES.md` kept in step with every library, with the licence read from the package.
 - A website page at recontowers.com once there is a release.
 - Release builds from the tag, signed where the owner has certificates.

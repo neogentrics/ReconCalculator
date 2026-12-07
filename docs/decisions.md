@@ -87,7 +87,7 @@ Every suite app so far looks for updates on GitHub, which is a trip over the int
 
 ## 8. The icon and banner
 
-**Answered 7 December 2026: A.** Changed by the owner: **the app gets its icon now**, not at the alpha. He is shown options before one is final.
+**Answered 7 December 2026: A.** Changed by the owner: **the app gets its icon now**, not at the alpha. He is shown options before one is final. **Picked the same day:** a blend of the options, calculator keys with a graph on the screen (`build/icon.svg`).
 
 The icon in the repository is a placeholder I drew: a calculator body at dusk, lit by one lamp, no people and no symbols. The brand look is dusk or night with one light source.
 
