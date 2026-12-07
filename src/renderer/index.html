@@ -15,8 +15,8 @@
   <h1 translate="no">Recon Calculator</h1>
   <button type="button" class="tb-btn" id="history-toggle" aria-controls="history" aria-expanded="true">History</button>
   <button type="button" class="tb-btn" id="help-open" aria-haspopup="dialog">Help</button>
-  <label>Theme <select id="theme"></select></label>
-  <label>Look <select id="look">
+  <label><span>Theme</span> <select id="theme"></select></label>
+  <label><span>Look</span> <select id="look">
       <option value="solid">Solid</option>
       <option value="metallic">Metallic</option>
       <option value="glass">Glass</option>
@@ -99,6 +99,7 @@
   </dl>
   <h3>Private</h3>
   <p class="hint">This calculator sends nothing anywhere. Your history and settings stay in a folder on this computer. Memory is forgotten when you close it.</p>
+  <p class="hint" id="version"></p>
   <button type="button" class="tb-btn" id="help-close">Close</button>
 </dialog>
 <script src="../../node_modules/fraction.js/dist/fraction.min.js"></script>

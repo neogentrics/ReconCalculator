@@ -41,9 +41,57 @@ jobs:
         shell: bash
         run: npx electron . --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
       # Every theme and look, measured on this app's own screens, needing 4.7:1; and every control has a name.
+      - name: The app can be used (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 6
+        run: xvfb-run -a npm run test:app
+      - name: The app can be used
+        if: runner.os != 'Linux'
+        timeout-minutes: 6
+        run: npm run test:app
       - name: The screens can be read (virtual display)
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:looks
       - name: The screens can be read
         if: runner.os != 'Linux'
         run: npm run test:looks
+
+  installer:
+    name: Windows installer and portable file
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+      # Installed the way a person installs it, then used by the same test as the unpackaged app.
+      - name: The installer installs, and the installed app works
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $setup = (Get-Item dist/Recon-Calculator-Setup-*.exe).FullName
+          $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "the installer said $($install.ExitCode)" }
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Recon Calculator.exe' | Select-Object -First 1
+          if (-not $app) { throw 'the app was not installed' }
+          $env:RCALC_APP = $app.FullName
+          npm run test:app
+          exit $LASTEXITCODE
+      - name: The portable file starts
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $portable = (Get-Item dist/Recon-Calculator-Portable-*.exe).FullName
+          $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
+      # Kept for download only when someone runs this workflow by hand. This is not a release.
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: recon-calculator-windows-test-build
+          path: dist/*.exe
+          retention-days: 14

@@ -10,11 +10,21 @@ Recon Calculator is proprietary (see [LICENSE](LICENSE)). It includes open-sourc
 | fraction.js 5.3.4, by Robert Eisele | MIT (text below, read from the package's `LICENSE`) | Exact arithmetic: every number is a fraction of whole numbers |
 | recon-theme (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
 
+## In the Windows installer and portable file
+
+| Component | Licence | Used for |
+|---|---|---|
+| NSIS 3.0.4 | zlib/libpng; its LZMA module is CPL 1.0 with an exception that lets other code link to it (read from its `COPYING`) | The installer and the portable file's wrapper |
+| NSIS plug-ins that electron-builder adds (nsis7z, StdUtils, UAC, WinShell, nsProcess, SpiderBanner) | **Check**: the download has no licence files. As we understand it, nsis7z and StdUtils are LGPL and the others zlib-style; none GPL or AGPL | Unpacking and installing |
+| `elevate.exe`, added by electron-builder | **Check**: no licence file in the download | Not used: the installer is per person and never asks for administrator rights |
+| FFmpeg, inside Electron (`ffmpeg.dll`) | LGPL (see `LICENSES.chromium.html`) | Part of Chromium; the app plays nothing |
+
 ## Used to test and build, not shipped in the app
 
 | Component | Licence | Used for |
 |---|---|---|
-| playwright-core 1.65 | Apache-2.0 (read from the package) | Driving the app in the contrast test |
+| playwright-core 1.65 | Apache-2.0 (read from the package) | Driving the app in the app and contrast tests |
+| electron-builder 26 | MIT (read from the package) | Making the installer and the portable file |
 | SymPy 1.14 (on the developer's computer only) | BSD | Working out the known answers in `test/sums.tsv` |
 
 ## Planned (not yet in the app; licences as read from npm and PyPI on 1 December 2026, to be confirmed from the shipped files)

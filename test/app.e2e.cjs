@@ -1,0 +1,268 @@
+'use strict';
+// The app used as a person uses it: the keys and the keyboard, memory, history across a restart, copy, and no way out.
+//   npm run test:app          (on Linux without a screen: xvfb-run -a npm run test:app)
+const { _electron: electron } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-app-'));
+let app;
+let win;
+const errors = [];
+
+async function launch() {
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  // RCALC_APP is the path of a built app (dist/…), to check the packaged copy the same way.
+  const built = process.env.RCALC_APP;
+  app = await electron.launch({
+    executablePath: built || require('electron'),
+    args: [...(built ? [] : [root]), `--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    env,
+  });
+  win = await app.firstWindow();
+  win.on('pageerror', (err) => errors.push(err.message));
+  win.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await win.waitForSelector('html[data-ready="1"]');
+  await win.setViewportSize({ width: 760, height: 720 });
+}
+
+const sum = () => win.inputValue('#sum');
+const answer = () => win.textContent('#answer');
+const clipboard = () => app.evaluate(({ clipboard: c }) => c.readText());
+const key = (name) => win.click(`.key[aria-label="${name}"], .key:text-is("${name}")`);
+const press = async (...names) => { for (const name of names) await key(name); };
+const type = async (text) => { await win.focus('#sum'); await win.keyboard.type(text); };
+const enter = () => win.keyboard.press('Enter');
+const clear = () => win.keyboard.press('Escape');
+const history = () => win.$$eval('.history-item', (items) => items.map((item) => [...item.children].map((c) => c.textContent).join(' | ')));
+const step = async (name, fn) => { await fn(); console.log('ok -', name); };
+
+(async () => {
+  await launch();
+
+  await step('the keys do a sum', async () => {
+    await press('0', 'Point', '1', 'Plus', '0', 'Point', '2', 'Equals');
+    assert.equal(await sum(), '0.1 + 0.2');
+    assert.equal(await answer(), '0.3');
+  });
+
+  await step('a whole sum can be typed, and Enter or = works it out', async () => {
+    await type('12.5% of 80 + 3');          // typing after an answer starts a new sum
+    assert.equal(await sum(), '12.5% of 80 + 3');
+    assert.equal(await answer(), '', 'no old answer beside a new sum');
+    await enter();
+    assert.equal(await answer(), '13');
+    await type('2*(3+4)=');
+    assert.equal(await sum(), '2*(3+4)');
+    assert.equal(await answer(), '14');
+  });
+
+  await step('a pasted sum replaces the last one', async () => {
+    await app.evaluate(({ clipboard: c }) => c.writeText('1,200 - 15% ='));
+    await win.focus('#sum');
+    await win.keyboard.press('ControlOrMeta+V');
+    assert.equal(await sum(), '1,200 - 15% =');
+    await enter();
+    assert.equal(await answer(), '1020');
+  });
+
+  await step('a rounded answer says so, and carrying on from it stays exact', async () => {
+    await clear();
+    await type('1/3');
+    await enter();
+    assert.equal(await answer(), '≈ 0.3333333333');
+    assert.match(await win.textContent('#detail'), /Exactly 1\/3 = 0\.\(3\)/);
+    await press('Times', '3', 'Equals');
+    assert.equal(await sum(), '(1÷3) × 3');
+    assert.equal(await answer(), '1');
+    await type('+1');
+    assert.equal(await sum(), '1+1', 'typing a sign carries on from the answer');
+  });
+
+  await step('the number of digits can be chosen', async () => {
+    await clear();
+    await type('2/3');
+    await enter();
+    await win.selectOption('#digits', '4');
+    assert.equal(await answer(), '≈ 0.6667');
+    await win.selectOption('#digits', '10');
+  });
+
+  await step('a sum that can’t be done says so in words and is not kept', async () => {
+    const before = await history();
+    await clear();
+    await type('5/0');
+    await enter();
+    assert.equal(await answer(), 'You can’t divide by zero.');
+    assert.deepEqual(await history(), before);
+    await press('Backspace', '2', 'Equals');
+    assert.equal(await answer(), '2.5');
+  });
+
+  await step('plus-minus, brackets, percent and backspace', async () => {
+    await press('Clear', '5', 'Plus', '3', 'Plus or minus');
+    assert.equal(await sum(), '5 + (−3)');
+    await press('Plus or minus');
+    assert.equal(await sum(), '5 + 3');
+    await press('Backspace', 'Backspace');
+    assert.equal(await sum(), '5');
+    await press('Times', 'Open bracket', '2', 'Plus', '2', 'Close bracket', 'Equals');
+    assert.equal(await answer(), '20');
+    await press('Plus or minus', 'Equals');
+    assert.equal(await answer(), '-20');
+    await press('Clear', '2', '0', '0', 'Minus', '1', '0', 'Percent', 'Equals');
+    assert.equal(await answer(), '180');
+  });
+
+  await step('copy gives what is shown', async () => {
+    await clear();
+    await type('2/3');
+    await win.click('#copy-answer');
+    assert.equal(await win.textContent('#said'), 'There is no answer to copy yet.');
+    await win.focus('#sum');
+    await enter();
+    await win.click('#copy-answer');
+    assert.equal(await clipboard(), '0.6666666667');
+    await win.click('#copy-sum');
+    assert.equal(await clipboard(), '2/3 ≈ 0.6666666667');
+    await win.focus('#sum');
+    await win.keyboard.press('ControlOrMeta+C');
+    assert.equal(await clipboard(), '0.6666666667');
+    await win.keyboard.press('ControlOrMeta+Shift+C');
+    assert.equal(await clipboard(), '2/3 ≈ 0.6666666667');
+  });
+
+  await step('memory adds, takes away, comes back and clears, and is shown', async () => {
+    await press('Clear', '5', 'Memory add');
+    assert.equal(await win.textContent('#memory'), 'M = 5');
+    await press('Clear', '2', 'Memory subtract');
+    assert.equal(await win.textContent('#memory'), 'M = 3');
+    await press('Clear', '1', '0', 'Times', 'Memory recall', 'Equals');
+    assert.equal(await answer(), '30');
+    await win.keyboard.press('Control+L');
+    assert.equal(await win.textContent('#memory'), '');
+    await clear();
+    await type('1/3');
+    await win.keyboard.press('Control+P');
+    await win.keyboard.press('Control+P');
+    await win.keyboard.press('Control+P');
+    assert.equal(await win.textContent('#memory'), 'M = 1', 'memory is exact');
+    await press('Memory clear');
+  });
+
+  await step('every key can be reached and pressed from the keyboard', async () => {
+    await clear();
+    await win.focus('#digits');
+    const names = [];
+    const count = await win.$$eval('.key', (keys) => keys.length);
+    for (let i = 0; i < count; i++) {
+      await win.keyboard.press('Tab');
+      names.push(await win.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent));
+    }
+    assert.equal(new Set(names).size, count, `Tab reaches all ${count} keys: ${names.join(', ')}`);
+    await win.focus('.key[data-insert="7"]');
+    await win.keyboard.press('Enter');
+    await win.keyboard.press('Space');
+    assert.equal(await sum(), '77');
+    await win.keyboard.type('+3');            // typing with a key in focus goes into the sum
+    assert.equal(await sum(), '77+3');
+    await enter();
+    assert.equal(await answer(), '80');
+  });
+
+  await step('history brings a sum back, and is still there after closing', async () => {
+    await win.click('#history-clear');
+    assert.deepEqual(await history(), []);
+    assert.equal(await win.textContent('#history-note'), 'No sums yet.');
+    await clear();
+    await type('0.1+0.2');
+    await enter();
+    await enter();
+    await clear();
+    await type('1/7');
+    await enter();
+    assert.deepEqual(await history(), ['1/7 | ≈ 0.1428571429', '0.1+0.2 | = 0.3']);
+    await win.click('.history-item >> nth=1');
+    assert.equal(await sum(), '0.1+0.2');
+    assert.equal(await answer(), '0.3');
+    const theme = await win.$$eval('#theme option', (options) => options.at(-1).value);
+    await win.selectOption('#theme', theme);
+    await win.selectOption('#look', 'glass');
+    await app.close();
+    await launch();
+    assert.deepEqual(await history(), ['1/7 | ≈ 0.1428571429', '0.1+0.2 | = 0.3']);
+    assert.equal(await win.inputValue('#theme'), theme);
+    assert.equal(await win.inputValue('#look'), 'glass');
+    assert.deepEqual(fs.readdirSync(profile).filter((name) => /^(settings|history)\.json/.test(name)).sort(), ['history.json', 'settings.json']);
+  });
+
+  await step('history can be turned off, and cleared with one button', async () => {
+    await win.uncheck('#history-keep');
+    await type('4+4');
+    await enter();
+    assert.equal((await history()).length, 2, 'nothing new is kept');
+    assert.match(await win.textContent('#history-note'), /History is off/);
+    await win.click('#history-clear');
+    await app.close();
+    await launch();
+    assert.deepEqual(await history(), []);
+    assert.equal(await win.isChecked('#history-keep'), false);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(profile, 'history.json'), 'utf8')).sums, []);
+    await win.check('#history-keep');
+  });
+
+  await step('a narrow window keeps the history out of the way until asked', async () => {
+    await win.setViewportSize({ width: 360, height: 600 });
+    await app.close();
+    await launch();
+    await win.setViewportSize({ width: 360, height: 600 });
+    await win.evaluate(() => { document.getElementById('history').hidden = true; });
+    for (const selector of ['.key.tb-primary', '#help-open', '#sum']) assert.ok(await win.isVisible(selector), selector);
+    // The smallest window the app allows still shows every key without scrolling.
+    await win.setViewportSize({ width: 340, height: 520 });
+    await win.fill('#sum', '1/7');
+    await win.press('#sum', 'Enter');
+    assert.deepEqual(await win.$eval('.keys', (keys) => keys.scrollHeight - keys.clientHeight), 0, 'no key is scrolled out of sight');
+    await win.setViewportSize({ width: 360, height: 600 });
+    await win.click('#history-toggle');
+    assert.ok(await win.isVisible('#history-list') || await win.isVisible('#history-note'));
+    assert.ok(!(await win.isVisible('.keys')));
+    await win.click('#history-toggle');
+    assert.ok(await win.isVisible('.keys'));
+  });
+
+  await step('nothing gets out: a server on this computer hears nothing', async () => {
+    let heard = 0;
+    const server = http.createServer((request, response) => { heard += 1; response.end('ok'); });
+    server.on('connection', () => { heard += 1; });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    const before = errors.length;
+    // From the page, and from the app's own browser session (which the page's policy does not cover).
+    const fromPage = await win.evaluate(async (to) => {
+      new Image().src = to;
+      window.open(to);
+      try { await window['fetch'](to); return 'got through'; } catch { return 'refused'; }
+    }, url);
+    const fromApp = await app.evaluate(async ({ session }, to) => {
+      try { await session.defaultSession.fetch(to); return 'got through'; } catch { return 'refused'; }
+    }, url);
+    assert.deepEqual([fromPage, fromApp, heard, app.windows().length], ['refused', 'refused', 0, 1]);
+    server.close();
+    errors.length = before;     // the refusals above are meant to be reported
+  });
+
+  assert.deepEqual(errors, [], 'the page reported no errors');
+  await app.close();
+  fs.rmSync(profile, { recursive: true, force: true });
+  console.log('app: all passed');
+})().catch(async (e) => {
+  console.error('app FAILED:', e.message);
+  await app?.close().catch(() => {});
+  process.exit(1);
+});

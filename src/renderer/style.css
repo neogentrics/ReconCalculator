@@ -64,6 +64,7 @@ select, input[type="text"] {
   color: var(--heading);
   user-select: text;
 }
+#answer.long { font-size: 1.25em; }
 #answer.error { font-family: var(--font-sans); font-size: 1.1em; color: var(--text); }
 .detail { margin: 0; min-height: 1.4em; max-height: 2.8em; overflow-y: auto; text-align: right; color: var(--muted); font-size: .9em; overflow-wrap: anywhere; }
 .status { display: flex; justify-content: space-between; gap: 12px; margin: 2px 0 0; min-height: 1.4em; font-size: .9em; color: var(--text-soft); }
@@ -114,6 +115,21 @@ dd { margin: 0; color: var(--text-soft); }
    and the keys behind would show through the sums.) */
 @media (max-width: 599px) {
   .toolbar h1 { display: none; }
+  .toolbar { gap: 6px; padding: 6px 8px; }
+  /* The menus say what they are by what they show; the words stay for screen readers. */
+  .toolbar label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .toolbar label { gap: 0; }
+  .toolbar select { max-width: 8em; }
   .app:has(> .history:not([hidden])) > .calc { display: none; }
   .history { flex: 1; width: auto; border-left: 0; }
+}
+
+/* A short window: the keys come first, so the display and the gaps give up their room. */
+@media (max-height: 640px) {
+  .display { margin: 6px; padding: 6px 8px 2px; }
+  #answer { margin-top: 2px; max-height: 2.8em; font-size: 1.6em; }
+  #answer.long { font-size: 1.1em; }
+  .detail { max-height: 1.4em; }
+  .keypad { gap: 6px; padding: 6px; }
+  .keys { gap: 4px; grid-auto-rows: minmax(26px, 1fr); }
 }

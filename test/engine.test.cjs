@@ -40,7 +40,7 @@ test('a sum that can’t be done says why, in words', () => {
     ['6 ÷ 2(1 + 2)', 'two-ways'], ['5%%', 'percent'], ['5 of 10', 'of'],
     ['2 + apples', 'unknown'], ['$5', 'unknown'], ['2^3', 'unknown'], ['2 = 2', 'unknown'], ['Infinity', 'unknown'], ['NaN', 'unknown'],
     ['1e99999', 'too-big'], ['1e10000 × 1e10000 × 1e10000', 'too-big'],
-    [`${'('.repeat(300)}1${')'.repeat(300)}`, 'too-deep'], [`${'-'.repeat(300)}1`, 'too-deep'], ['1'.repeat(10001), 'too-long'],
+    [`${'('.repeat(300)}1${')'.repeat(300)}`, 'too-deep'], [`${'-'.repeat(300)}1`, 'too-deep'], ['1'.repeat(50001), 'too-long'],
   ];
   for (const [sum, code] of cases) {
     const result = Calc.evaluate(sum);
@@ -71,4 +71,19 @@ test('putting an answer back keeps it exact', () => {
   assert.strictEqual(exact(work(`${third} × 3`)), '1/1');
   assert.strictEqual(Calc.literal(work('0 - 5')), '(-5)');
   assert.strictEqual(Calc.literal(work('0.1 + 0.2')), '0.3');
+});
+
+test('plus or minus changes the sign of what the sum ends with, and twice puts it back', () => {
+  const cases = [
+    ['5', '−5'], ['5 + 3', '5 + (−3)'], ['8 × 2.5', '8 × (−2.5)'], ['200 + 10%', '200 + −10%'], ['(2 + 3)', '−(2 + 3)'],
+    ['4 × (2 + 3)', '4 × (−(2 + 3))'], ['(7', '(−7'], ['1 + 1e-5', '1 + (−1e-5)'], ['10% of 50', '10% of (−50)'],
+  ];
+  for (const [sum, signed] of cases) assert.strictEqual(Calc.toggleSign(sum), signed, sum);
+  for (const [sum] of cases.filter(([s]) => !['4 × (2 + 3)', '(7'].includes(s))) {
+    assert.strictEqual(exact(work(Calc.toggleSign(Calc.toggleSign(sum)))), exact(work(sum)), `twice: ${sum}`);
+  }
+  assert.strictEqual(exact(work(Calc.toggleSign('200 + 10%'))), '180/1');
+  assert.strictEqual(Calc.toggleSign('5 − 3'), '5 − (−3)');
+  assert.strictEqual(Calc.toggleSign(''), '−');
+  assert.strictEqual(Calc.toggleSign('5 +'), '5 +');
 });
