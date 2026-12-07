@@ -11,20 +11,98 @@
 <link rel="stylesheet" href="shared/theme/metallic.css">
 </head>
 <body>
-<header class="bar">
+<header class="toolbar">
   <h1 translate="no">Recon Calculator</h1>
+  <button type="button" class="tb-btn" id="history-toggle" aria-controls="history" aria-expanded="true">History</button>
+  <button type="button" class="tb-btn" id="help-open" aria-haspopup="dialog">Help</button>
   <label>Theme <select id="theme"></select></label>
-  <label>Look
-    <select id="look">
+  <label>Look <select id="look">
       <option value="solid">Solid</option>
       <option value="metallic">Metallic</option>
       <option value="glass">Glass</option>
     </select>
   </label>
 </header>
-<main>
-  <p class="note">This is the skeleton. It has no sums yet: the plan is in the roadmap. What works is the shared look, and that nothing here can reach the internet.</p>
-</main>
+<div class="app">
+  <main class="calc">
+    <section class="page display" aria-label="Display">
+      <label class="sr-only" for="sum">Sum</label>
+      <input id="sum" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type a sum, like 12.5% of 80 + 3">
+      <output id="answer" for="sum" aria-live="polite"></output>
+      <p id="detail" class="detail"></p>
+      <p class="status"><span id="memory"></span><span id="said" role="status"></span></p>
+    </section>
+    <div class="sidebar keypad">
+      <div class="actions">
+        <button type="button" class="tb-btn" id="copy-answer">Copy answer</button>
+        <button type="button" class="tb-btn" id="copy-sum">Copy sum</button>
+        <label>Digits <select id="digits"></select></label>
+      </div>
+      <div class="keys" role="group" aria-label="Keypad">
+      <button type="button" class="tb-btn key small" data-act="mc" aria-label="Memory clear" title="Memory clear (Ctrl+L)">MC</button>
+      <button type="button" class="tb-btn key small" data-act="mr" aria-label="Memory recall" title="Memory recall (Ctrl+R)">MR</button>
+      <button type="button" class="tb-btn key small" data-act="m-add" aria-label="Memory add" title="Memory add (Ctrl+P)">M+</button>
+      <button type="button" class="tb-btn key small" data-act="m-sub" aria-label="Memory subtract" title="Memory subtract (Ctrl+Q)">M−</button>
+      <button type="button" class="tb-btn key" data-act="clear" aria-label="Clear" title="Clear (Esc)">C</button>
+      <button type="button" class="tb-btn key" data-act="back" aria-label="Backspace" title="Backspace (Backspace)">⌫</button>
+      <button type="button" class="tb-btn key" data-insert="(" aria-label="Open bracket">(</button>
+      <button type="button" class="tb-btn key" data-insert=")" aria-label="Close bracket">)</button>
+      <button type="button" class="tb-btn key" data-insert="7">7</button>
+      <button type="button" class="tb-btn key" data-insert="8">8</button>
+      <button type="button" class="tb-btn key" data-insert="9">9</button>
+      <button type="button" class="tb-btn key" data-insert=" ÷ " aria-label="Divide">÷</button>
+      <button type="button" class="tb-btn key" data-insert="4">4</button>
+      <button type="button" class="tb-btn key" data-insert="5">5</button>
+      <button type="button" class="tb-btn key" data-insert="6">6</button>
+      <button type="button" class="tb-btn key" data-insert=" × " aria-label="Times">×</button>
+      <button type="button" class="tb-btn key" data-insert="1">1</button>
+      <button type="button" class="tb-btn key" data-insert="2">2</button>
+      <button type="button" class="tb-btn key" data-insert="3">3</button>
+      <button type="button" class="tb-btn key" data-insert=" − " aria-label="Minus">−</button>
+      <button type="button" class="tb-btn key" data-act="sign" aria-label="Plus or minus" title="Plus or minus (F9)">±</button>
+      <button type="button" class="tb-btn key" data-insert="0">0</button>
+      <button type="button" class="tb-btn key" data-insert="." aria-label="Point">.</button>
+      <button type="button" class="tb-btn key" data-insert=" + " aria-label="Plus">+</button>
+      <button type="button" class="tb-btn key" data-insert="%" aria-label="Percent">%</button>
+      <button type="button" class="tb-btn key" data-insert=" of " aria-label="Of, as in 10% of 50">of</button>
+      <button type="button" class="tb-btn key tb-primary wide" data-act="equals" aria-label="Equals" title="Equals (Enter)">=</button>
+      </div>
+    </div>
+  </main>
+  <aside class="sidebar history" id="history" aria-labelledby="history-title">
+    <h2 id="history-title">History</h2>
+    <label class="keep"><input type="checkbox" id="history-keep" checked> Keep history</label>
+    <button type="button" class="plain-btn" id="history-clear">Clear history</button>
+    <p id="history-note" class="note-line">No sums yet.</p>
+    <ul id="history-list"></ul>
+  </aside>
+</div>
+<dialog class="shortcuts" id="help" aria-labelledby="help-title">
+  <h2 id="help-title">Help</h2>
+  <h3>Keys</h3>
+  <dl>
+    <dt>Enter or =</dt><dd>Work out the sum</dd>
+    <dt>Esc</dt><dd>Clear</dd>
+    <dt>F9</dt><dd>Plus or minus</dd>
+    <dt>Ctrl+C</dt><dd>Copy the answer, when no text is selected</dd>
+    <dt>Ctrl+Shift+C</dt><dd>Copy the sum and its answer</dd>
+    <dt>Ctrl+P, Ctrl+Q</dt><dd>Add to memory, subtract from memory</dd>
+    <dt>Ctrl+R, Ctrl+L</dt><dd>Recall memory, clear memory</dd>
+    <dt>Tab</dt><dd>Move to the keys, the history and the menus</dd>
+  </dl>
+  <h3>Percent</h3>
+  <dl>
+    <dt>12.5% of 80</dt><dd>10</dd>
+    <dt>200 + 10%</dt><dd>220: a tenth of 200 is added</dd>
+    <dt>200 − 10%</dt><dd>180</dd>
+    <dt>200 × 10%</dt><dd>20</dd>
+  </dl>
+  <h3>Private</h3>
+  <p class="hint">This calculator sends nothing anywhere. Your history and settings stay in a folder on this computer. Memory is forgotten when you close it.</p>
+  <button type="button" class="tb-btn" id="help-close">Close</button>
+</dialog>
+<script src="../../node_modules/fraction.js/dist/fraction.min.js"></script>
+<script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

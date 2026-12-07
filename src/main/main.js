@@ -24,7 +24,7 @@ function open() {
   ipcMain.handle('themes', () => themeList());
 
   const win = new BrowserWindow({
-    width: 420,
+    width: 720,
     height: 680,
     minWidth: 340,
     minHeight: 480,

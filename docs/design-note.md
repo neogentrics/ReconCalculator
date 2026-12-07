@@ -106,3 +106,25 @@ Windows first, then Mac and Linux, with the same automated tests on all three fr
 ## 8. What the skeleton is, and is not
 
 It **is**: the repository, the policy files, the theme taken in at v0.4.0 with its lock and drift test, a window that draws the shared look and refuses the internet, and CI on three systems that runs the tests and starts the app. It is **not** a calculator: it has no keys, no sums, no history and no installer.
+
+## 9. Step zero: results
+
+### Is the arithmetic exact (7 December 2026)
+
+**Yes.** Every number is held as a fraction of two whole numbers of any size (fraction.js on JavaScript's BigInt), so nothing is rounded until it is shown. `test/sums.tsv` has 500 sums whose answers were worked out with SymPy 1.14 by `scripts/make-sums.py` (decimals, long division, repeating decimals, numbers of 40 digits, numbers with 25 zeros after the point, brackets, percent, long chains). `test/engine.test.cjs` asks for the same exact fraction and the same shown digits for all 500, and CI runs it on all three systems. `npm run sums:check` (needs SymPy) says whether the table is still what SymPy gives.
+
+- **decimal.js is not in the alpha.** + − × ÷ and percent on typed decimals can only give fractions, so fraction.js alone is exact. decimal.js is looked at again with roots and logs in v1.1.
+- **Showing a number:** a decimal that ends is shown in full (up to 200 places). One that never ends is rounded half away from zero to the digits chosen, marked ≈, with the exact fraction and the repeating block beside it. Below 1, the digits are counted from the first one that isn't zero, so a tiny answer never shows as 0.
+- **Percent:** 200 + 10% is 220, as desk and phone calculators do it; 12.5% of 80 is 10; 10% alone is 0.1. The rules are at the top of `src/renderer/engine.js`.
+- **Not guessed:** 6 ÷ 2(1 + 2) is read two ways, so the app asks for a × or brackets. 1,5 is refused: commas only group thousands until v1.0 brings the decimal comma.
+
+### The shared look in a calculator (7 December 2026)
+
+**It works with the margin.** `npm run test:looks` opens the app and measures its own screens (toolbar, display, keypad, history, help, an error, a narrow window, buttons under the pointer) in all 26 themes, in Solid, Metallic and Glass (High Contrast stays flat): every text is 4.7:1 or more, large text included. The measuring is recon-theme's `test/looks/looks.e2e.cjs` at v0.4.0, with the app's screens in place of the reference page. It also checks that every control has a name. Nothing needed reporting to recon-theme. What did need changing here, and should be kept:
+
+- History and Help sit beside the title: at the bright right end of the toolbar their finished buttons fell to 4.37:1 (Sepia and Red, Metallic).
+- Clear history has no finish of its own (4.54:1 on Blue, Glass).
+- In a narrow window the history takes the keypad's place instead of lying over it, since Glass is see-through.
+
+The other three step-zero tasks (the algebra engine, writing steps, the tax and currency sources) are not done. They decide v1.4 and later, not the alpha.
+
