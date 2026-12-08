@@ -75,6 +75,8 @@ npm run test:app      the app used by keys and keyboard (Linux without a screen:
 npm run test:looks    contrast in every theme and look
 npm run smoke         the app starts and does a sum
 npm run dist:win      a Windows installer and a portable file, in dist/
+npm run dist:linux    a .deb and a .tar.gz
+npm run dist:mac      disk images for Intel and Apple Silicon (on a Mac)
 ```
 
 ## Help, security and licence

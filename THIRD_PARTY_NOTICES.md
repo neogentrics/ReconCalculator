@@ -19,6 +19,10 @@ Recon Calculator is proprietary (see [LICENSE](LICENSE)). It includes open-sourc
 | `elevate.exe`, added by electron-builder | **Check**: no licence file in the download | Not used: the installer is per person and never asks for administrator rights |
 | FFmpeg, inside Electron (`ffmpeg.dll`) | LGPL (see `LICENSES.chromium.html`) | Part of Chromium; the app plays nothing |
 
+## In the Mac and Linux packages
+
+The `.dmg`, `.deb` and `.tar.gz` hold the app, Electron and fraction.js as listed above, and no other library. There is no AppImage: the one electron-builder makes carries `libindicator`, which is GPL-3 (read from Ubuntu's `libindicator3-7` copyright file), and other system libraries. The `.deb` names the libraries it needs and the system supplies them.
+
 ## Used to test and build, not shipped in the app
 
 | Component | Licence | Used for |
