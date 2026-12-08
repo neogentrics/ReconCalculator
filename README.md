@@ -19,7 +19,7 @@ A calculator for your own computer that gives exact answers and sends nothing an
 Recon Calculator is a **Recon**-branded extra app from the Recon Towers Dev Department. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
 
-> **Status: the first alpha, 0.1.0-alpha.1, is out for testing.** It is the plain calculator; the rest of the
+> **Status: alpha, out for testing.** It is the plain calculator; the rest of the
 > [plan](ROADMAP.md) is still to come. Nothing here is a promise of a date.
 
 ## Download

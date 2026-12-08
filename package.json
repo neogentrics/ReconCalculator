@@ -1,7 +1,7 @@
 {
   "name": "recon-calculator",
   "productName": "Recon Calculator",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "A calculator that works on your own computer and sends nothing anywhere, with exact answers.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
