@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+### 0.1.0-alpha.3 (7 December 2026, test build)
+
 - Added: a menu bar (File, Edit, View, Help) like the other Recon Towers apps.
 - Changed: Theme, Look and the number of digits are now in Preferences (Ctrl+,). Theme and Look are also in the View menu.
 
