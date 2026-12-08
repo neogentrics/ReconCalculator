@@ -8,6 +8,7 @@ const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session } = requir
 const fs = require('node:fs');
 const path = require('node:path');
 const { menuTemplate } = require('./menu');
+const settingsFile = require('./settings-file');
 const { store } = require('./store');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -40,6 +41,35 @@ function menu(settings) {
   })));
 }
 
+const SETTINGS_FILTER = [{ name: 'Settings file', extensions: ['json'] }];
+
+/** Save the choices where the person says. Returns what to tell them, or null when they changed their mind. */
+async function exportSettings(event, settings) {
+  const from = BrowserWindow.fromWebContents(event.sender);
+  const { canceled, filePath } = await dialog.showSaveDialog(from, { title: 'Export Settings', defaultPath: 'Recon Calculator settings.json', filters: SETTINGS_FILTER });
+  if (canceled || !filePath) return null;
+  try {
+    fs.writeFileSync(filePath, settingsFile.pack(settings));
+    return { message: 'Settings exported.' };
+  } catch (err) {
+    return { message: `The settings could not be saved there: ${err.message}` };
+  }
+}
+
+/** Read the choices from a file the person picks. The page checks each one and applies it. */
+async function importSettings(event) {
+  const from = BrowserWindow.fromWebContents(event.sender);
+  const { canceled, filePaths } = await dialog.showOpenDialog(from, { title: 'Import Settings', properties: ['openFile'], filters: SETTINGS_FILTER });
+  if (canceled || !filePaths?.[0]) return null;
+  try {
+    const tooBig = fs.statSync(filePaths[0]).size > settingsFile.MAX_BYTES;
+    const settings = tooBig ? null : settingsFile.unpack(fs.readFileSync(filePaths[0], 'utf8'));
+    return settings ? { settings, message: 'Settings imported.' } : { message: 'That file isn’t Recon Calculator settings.' };
+  } catch (err) {
+    return { message: `That file could not be read: ${err.message}` };
+  }
+}
+
 function open() {
   const files = store(app.getPath('userData'));
   // Only the app's own files load. Anything else (http, https, ws, a remote font) is cancelled.
@@ -54,6 +84,8 @@ function open() {
   ipcMain.handle('load', () => ({ settings: files.settings(), history: files.history(), version: app.getVersion() }));
   ipcMain.handle('save-settings', (event, settings) => { menu(settings); return files.saveSettings(settings); });
   ipcMain.handle('save-history', (event, sums) => files.saveHistory(sums));
+  ipcMain.handle('export-settings', exportSettings);
+  ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
 
   const win = new BrowserWindow({

@@ -34,7 +34,7 @@ const SCREENS = {
   },
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
-  prefs: { 'preferences heading': '#prefs h2', 'preferences labels': '#prefs label', 'preferences boxes': '#prefs select', 'preferences close': '#prefs-close' },
+  prefs: { 'preferences heading': '#prefs h2', 'preferences labels': '#prefs label', 'preferences boxes': '#prefs select', 'preferences close': '#prefs-close', 'import settings': '#settings-import', 'export settings': '#settings-export' },
   help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd', 'help notes': '#help .hint', 'help close': '#help-close' },
 };
 

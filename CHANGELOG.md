@@ -4,6 +4,9 @@
 
 - Added: a menu bar (File, Edit, View, Help) like the other Recon Towers apps.
 - Changed: Theme, Look and the number of digits are now in Preferences (Ctrl+,). Theme and Look are also in the View menu.
+- Added: a decimal comma and a thousands separator (none, the other mark, or a space), in Preferences. History is saved the same way whatever you choose, so old sums keep their meaning.
+- Added: export and import settings as a file, from the File menu or Preferences.
+- Changed: a number starting with 0 is no longer read as grouped thousands, so "0,125" is refused instead of meaning 125.
 
 ### 0.1.0-alpha.2 (7 December 2026, test build)
 

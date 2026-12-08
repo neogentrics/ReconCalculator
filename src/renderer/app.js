@@ -7,6 +7,10 @@
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
+const LOOKS = ['solid', 'metallic', 'glass'];
+const DECIMALS = ['point', 'comma'];
+const THOUSANDS = ['none', 'mark', 'space'];
+const EXAMPLE = '12.5% of 80 + 3';
 const MAX_SUMS = 500;
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +18,7 @@ const input = $('sum');
 const narrow = window.matchMedia('(max-width: 599px)');
 
 let settings;
+let how = Calc.style();    // how numbers are written: the decimal mark and what groups thousands
 let sums = [];             // the history, newest first
 let memory = null;         // an exact value, or null when memory is empty; forgotten when the app closes
 let result = null;         // the exact value of the sum on screen, once worked out
@@ -36,6 +41,24 @@ function applyLook(list) {
   root.dataset.surface = theme.flat ? 'solid' : settings.look;     // High Contrast takes no finish
 }
 
+/** Each choice from `raw` that makes sense, and otherwise the one in `current`. Used for the saved file and imports. */
+function clean(raw, current, list) {
+  const one = (value, allowed, otherwise) => (allowed.includes(value) ? value : otherwise);
+  const flag = (value, otherwise) => (typeof value === 'boolean' ? value : otherwise);
+  const named = raw.theme === 'auto' || list.themes.some((t) => t.id === raw.theme || t.aliases.includes(raw.theme));
+  return {
+    // The saved name goes through the one function; the marker is saved, so a later release never switches a person back.
+    theme: named ? resolveTheme(raw.theme, list) : current.theme,
+    themeNamesMoved: Math.max(MOVED, Number(raw.themeNamesMoved) || 0),
+    look: one(raw.look, LOOKS, current.look),
+    digits: one(raw.digits, DIGITS, current.digits),
+    decimal: one(raw.decimal, DECIMALS, current.decimal),
+    thousands: one(raw.thousands, THOUSANDS, current.thousands),
+    keepHistory: flag(raw.keepHistory, current.keepHistory),
+    historyOpen: flag(raw.historyOpen, current.historyOpen),
+  };
+}
+
 const failed = (what) => (err) => say(`${what}: ${err.message}`);
 const saveSettings = () => window.calc.saveSettings(settings).catch(failed('Your settings could not be saved'));
 const saveHistory = () => window.calc.saveHistory(sums).catch(failed('Your history could not be saved'));
@@ -47,11 +70,38 @@ function say(text) {
   saidTimer = setTimeout(() => { $('said').textContent = ''; }, 4000);
 }
 
+// ---- How numbers are written
+
+/** The decimal key, the thousands choice's wording and the examples follow the chosen style. */
+function drawStyle() {
+  const comma = how.decimal === ',';
+  const key = $('key-decimal');
+  key.textContent = how.decimal;
+  key.dataset.insert = how.decimal;
+  key.setAttribute('aria-label', comma ? 'Comma' : 'Point');
+  $('thousands').querySelector('[value="mark"]').textContent = comma ? 'Point (1.000)' : 'Comma (1,000)';
+  input.placeholder = `Type a sum, like ${Calc.restyle(EXAMPLE, Calc.CANONICAL, how)}`;
+  for (const el of document.querySelectorAll('[data-sum]')) el.textContent = Calc.restyle(el.dataset.sum, Calc.CANONICAL, how);
+}
+
+/** After the choice changed: what is on screen is rewritten, so it still means the same. */
+function restyle() {
+  const was = how;
+  how = Calc.style(settings);
+  input.value = Calc.restyle(input.value, was, how);
+  worked = Calc.restyle(worked, was, how);
+  drawStyle();
+  if (result) showAnswer();
+  else $('answer').textContent = '';      // an error message may name the old mark
+  drawMemory();
+  drawHistory();
+}
+
 // ---- The display
 
 /** How a value is shown: "0.3", or "≈ 0.3333333333" when it had to be rounded. */
 function shown(value) {
-  const f = Calc.format(value, settings.digits);
+  const f = Calc.format(value, settings.digits, how);
   return { ...f, line: f.exact ? f.text : `≈ ${f.text}` };
 }
 
@@ -87,7 +137,7 @@ function setSum(text, caret = text.length) {
 function work() {
   if (result) return true;
   if (!input.value.trim()) return false;
-  const got = Calc.evaluate(input.value);
+  const got = Calc.evaluate(input.value, how);
   if (!got.ok) {
     forget();
     $('answer').className = 'error';
@@ -103,8 +153,9 @@ function work() {
 function equals() {
   if (!work()) return;
   fresh = true;
-  if (settings.keepHistory && sums[0] !== worked) {
-    sums = [worked, ...sums].slice(0, MAX_SUMS);
+  const kept = Calc.restyle(worked, how, Calc.CANONICAL);      // saved one way, whatever is chosen
+  if (settings.keepHistory && sums[0] !== kept) {
+    sums = [kept, ...sums].slice(0, MAX_SUMS);
     saveHistory();
     drawHistory();
   }
@@ -117,7 +168,7 @@ const CARRIES_ON = /^\s*([+\-−*×·/÷xX%]|of)/;     // after =, these work on
 /** Before something is put into the sum just after =: start again, or start from the answer. */
 function begin(text) {
   if (!fresh) return;
-  setSum(CARRIES_ON.test(text) ? Calc.literal(result) : '');
+  setSum(CARRIES_ON.test(text) ? Calc.literal(result, how) : '');
 }
 
 function insert(text) {
@@ -141,8 +192,8 @@ function backspace() {
 }
 
 function plusMinus() {
-  if (fresh) setSum(Calc.literal(result));
-  setSum(Calc.toggleSign(input.value));
+  if (fresh) setSum(Calc.literal(result, how));
+  setSum(Calc.toggleSign(input.value, how));
 }
 
 function drawMemory() {
@@ -165,7 +216,7 @@ const ACTIONS = {
   equals,
   'm-add': () => addToMemory(1),
   'm-sub': () => addToMemory(-1),
-  mr: () => { if (memory) insert(Calc.literal(memory)); },
+  mr: () => { if (memory) insert(Calc.literal(memory, how)); },
   mc: () => { memory = null; drawMemory(); },
 };
 
@@ -185,7 +236,7 @@ async function copy(whole) {
 // ---- History
 
 function line(sum) {
-  const got = Calc.evaluate(sum);
+  const got = Calc.evaluate(sum, Calc.CANONICAL);
   if (!got.ok) return got.error;
   const f = shown(got.value);
   return f.exact ? `= ${f.text}` : f.line;
@@ -197,14 +248,15 @@ function drawHistory() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'history-item';
-    for (const [cls, text] of [['h-sum', sum], ['h-answer', line(sum)]]) {
+    const written = Calc.restyle(sum, Calc.CANONICAL, how);
+    for (const [cls, text] of [['h-sum', written], ['h-answer', line(sum)]]) {
       const span = document.createElement('span');
       span.className = cls;
       span.textContent = text;
       button.append(span);
     }
     button.addEventListener('click', () => {
-      setSum(sum);
+      setSum(written);
       work();
       fresh = true;
       if (narrow.matches) showHistory(false);
@@ -246,15 +298,59 @@ function onKey(event) {
     event.preventDefault();
     ACTIONS.clear();
     input.focus();
+  } else if (event.code === 'NumpadDecimal' && (key === '.' || key === ',') && key !== how.decimal && (on === input || on === document.body)) {
+    event.preventDefault();       // the number pad's mark is whichever one was chosen
+    input.focus();
+    insert(how.decimal);
   } else if (key === 'F9') {
     event.preventDefault();
     plusMinus();
   } else if ((key === 'Enter' && (on === input || on === document.body)) || key === '=') {
     event.preventDefault();
     equals();
-  } else if (on !== input && on.tagName !== 'SELECT' && /^[\d.+\-*/%()]$/.test(key)) {
+  } else if (on !== input && on.tagName !== 'SELECT' && /^[\d.,+\-*/%()]$/.test(key)) {
     input.focus();                // typing with a button in focus still types into the sum
   }
+}
+
+// ---- Settings as a file
+
+/** Said where it can be seen: in Preferences when that is open. */
+function tell(text) {
+  if ($('prefs').open) $('prefs-said').textContent = text;
+  else say(text);
+}
+
+async function exportSettings() {
+  try {
+    const done = await window.calc.exportSettings(settings);
+    if (done) tell(done.message);
+  } catch (err) {
+    tell(`The settings could not be exported: ${err.message}`);
+  }
+}
+
+async function importSettings(list) {
+  try {
+    const got = await window.calc.importSettings();
+    if (!got) return;
+    if (got.settings) {
+      settings = clean(got.settings, settings, list);
+      saveSettings();
+      apply(list);
+    }
+    tell(got.message);
+  } catch (err) {
+    tell(`The settings could not be imported: ${err.message}`);
+  }
+}
+
+/** Put every choice on screen. */
+function apply(list) {
+  for (const name of ['theme', 'look', 'digits', 'decimal', 'thousands']) $(name).value = String(settings[name]);
+  applyLook(list);
+  restyle();
+  showHistory(settings.historyOpen && !narrow.matches);
 }
 
 // ---- Dialogs and the menu bar
@@ -262,6 +358,7 @@ function onKey(event) {
 /** Open one dialog at its top, closing any other. */
 function show(id) {
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
+  $('prefs-said').textContent = '';
   $(id).showModal();
   $(id).scrollTop = 0;
 }
@@ -274,7 +371,7 @@ function onMenu(command, value) {
   } else if (command === 'preferences') show('prefs');
   else if (command === 'help') show('help');
   else if (command === 'history') $('history-toggle').click();
-  else if (['history-clear', 'copy-answer', 'copy-sum'].includes(command)) $(command).click();
+  else if (['history-clear', 'copy-answer', 'copy-sum', 'settings-import', 'settings-export'].includes(command)) $(command).click();
 }
 
 // ---- Start
@@ -295,25 +392,20 @@ async function start() {
   for (const n of DIGITS) $('digits').append(new Option(String(n), String(n)));
 
   const was = saved.settings;
-  settings = {
-    // The saved name goes through the one function; the marker is saved, so a later release never switches a person back.
-    theme: resolveTheme(was.theme || 'auto', list),
-    themeNamesMoved: Math.max(MOVED, Number(was.themeNamesMoved) || 0),
-    look: ['solid', 'metallic', 'glass'].includes(was.look) ? was.look : 'solid',
-    digits: DIGITS.includes(was.digits) ? was.digits : 10,
-    keepHistory: was.keepHistory !== false,
-    historyOpen: was.historyOpen !== false,
+  const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
+    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true,
   };
+  settings = clean(was, first, list);
   sums = saved.history;
   saveSettings();
 
-  picker.value = settings.theme;
-  lookPicker.value = settings.look;
-  $('digits').value = String(settings.digits);
   $('version').textContent = `Version ${saved.version}`;
-  applyLook(list);
-  drawHistory();
-  showHistory(settings.historyOpen && !narrow.matches);
+  apply(list);
+  for (const name of ['decimal', 'thousands']) {
+    $(name).addEventListener('change', () => { settings[name] = $(name).value; saveSettings(); restyle(); });
+  }
+  $('settings-export').addEventListener('click', exportSettings);
+  $('settings-import').addEventListener('click', () => importSettings(list));
 
   picker.addEventListener('change', () => { settings.theme = picker.value; saveSettings(); applyLook(list); });
   lookPicker.addEventListener('change', () => { settings.look = lookPicker.value; saveSettings(); applyLook(list); });
