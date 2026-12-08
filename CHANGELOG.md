@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- Added: a menu bar (File, Edit, View, Help) like the other Recon Towers apps.
-- Changed: Theme, Look and the number of digits are now in Preferences (Ctrl+,). Theme and Look are also in the View menu.
 - Added: Mac (`.dmg`) and Linux (`.deb`, `.tar.gz`) packages, built and tested by CI. They are not signed, and releases don't publish them yet.
 - Changed: the CI workflow's actions are pinned to full commit ids.
+
+### 0.1.0-alpha.3 (7 December 2026, test build)
+
+- Added: a menu bar (File, Edit, View, Help) like the other Recon Towers apps.
+- Changed: Theme, Look and the number of digits are now in Preferences (Ctrl+,). Theme and Look are also in the View menu.
 
 ### 0.1.0-alpha.2 (7 December 2026, test build)
 
