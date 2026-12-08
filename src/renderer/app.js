@@ -227,7 +227,7 @@ function showHistory(open) {
 // ---- The keyboard
 
 function onKey(event) {
-  if ($('help').open) return;
+  if (document.querySelector('dialog[open]')) return;
   const { key } = event;
   const command = event.ctrlKey || event.metaKey;
   const on = event.target;
@@ -255,6 +255,26 @@ function onKey(event) {
   } else if (on !== input && on.tagName !== 'SELECT' && /^[\d.+\-*/%()]$/.test(key)) {
     input.focus();                // typing with a button in focus still types into the sum
   }
+}
+
+// ---- Dialogs and the menu bar
+
+/** Open one dialog at its top, closing any other. */
+function show(id) {
+  for (const open of document.querySelectorAll('dialog[open]')) open.close();
+  $(id).showModal();
+  $(id).scrollTop = 0;
+}
+
+/** A menu command. Theme and Look go through the same boxes as in Preferences. */
+function onMenu(command, value) {
+  if (command === 'theme' || command === 'look') {
+    $(command).value = value;
+    $(command).dispatchEvent(new Event('change'));
+  } else if (command === 'preferences') show('prefs');
+  else if (command === 'help') show('help');
+  else if (command === 'history') $('history-toggle').click();
+  else if (['history-clear', 'copy-answer', 'copy-sum'].includes(command)) $(command).click();
 }
 
 // ---- Start
@@ -331,7 +351,9 @@ async function start() {
   });
   $('history-keep').addEventListener('change', () => { settings.keepHistory = $('history-keep').checked; saveSettings(); drawHistory(); });
   $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
-  $('help-open').addEventListener('click', () => { $('help').showModal(); $('help').scrollTop = 0; });
+  $('help-open').addEventListener('click', () => show('help'));
+  $('prefs-close').addEventListener('click', () => $('prefs').close());
+  window.calc.onMenu(onMenu);
   $('help-close').addEventListener('click', () => $('help').close());
 
   input.focus();

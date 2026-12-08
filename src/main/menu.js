@@ -1,0 +1,67 @@
+'use strict';
+// The menu bar, laid out as in the other Recon Towers apps: File, Edit, View, Help, with Preferences ending the Edit
+// menu (in the app menu on a Mac). There is no Reload and no link to a web page. The page does the work: a command
+// is sent to it by name.
+
+const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass']];
+
+/** `send(command, value)` tells the page; `settings` ticks the chosen theme and look. */
+function menuTemplate({ send, about, themes, settings, version, mac = false }) {
+  const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator } : {}), click: () => send(id), ...extra });
+  const preferences = item('preferences', 'Preferences…', 'CmdOrCtrl+,');
+  const aboutItem = { id: 'about', label: `About Recon Calculator ${version}`, click: about };
+  const chosen = settings.theme || 'auto';
+  // Ticks, not radio buttons: Electron ticks the first of any run of radio buttons that has none, which would show a
+  // theme chosen in every group.
+  const theme = (id, label) => ({ id: `theme:${id}`, label, type: 'checkbox', checked: chosen === id, click: () => send('theme', id) });
+  const groups = themes.groups
+    .map((g) => ({ label: g.label, submenu: themes.themes.filter((t) => t.group === g.id).map((t) => theme(t.id, t.label)) }))
+    .filter((g) => g.submenu.length);
+  const looks = LOOKS.map(([id, label]) => ({ id: `look:${id}`, label, type: 'radio', checked: (settings.look || 'solid') === id, click: () => send('look', id) }));
+
+  return [
+    ...(mac ? [{
+      label: 'Recon Calculator',
+      submenu: [aboutItem, { type: 'separator' }, preferences, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }],
+    }] : []),
+    {
+      label: '&File',
+      submenu: [
+        item('history-clear', 'Clear History'),
+        ...(mac ? [{ role: 'close' }] : [{ type: 'separator' }, { role: 'quit', label: 'Exit' }]),
+      ],
+    },
+    {
+      label: '&Edit',
+      submenu: [
+        { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
+        { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }, { type: 'separator' },
+        item('copy-answer', 'Copy Answer'),
+        // The page acts on this key itself. Here it is only shown.
+        item('copy-sum', 'Copy Sum and Answer', 'CmdOrCtrl+Shift+C', { registerAccelerator: false }),
+        ...(mac ? [] : [{ type: 'separator' }, preferences]),
+      ],
+    },
+    {
+      label: '&View',
+      submenu: [
+        item('history', 'Show or Hide History'),
+        { type: 'separator' },
+        { label: 'Theme', submenu: [theme('auto', 'Auto (system)'), { type: 'separator' }, ...groups] },
+        { label: 'Look', submenu: looks },
+        { type: 'separator' },
+        { label: 'Zoom', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }] },
+        { role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: '&Help',
+      submenu: [
+        item('help', 'Help Center', 'F1'),
+        ...(mac ? [] : [{ type: 'separator' }, aboutItem]),
+      ],
+    },
+  ];
+}
+
+module.exports = { menuTemplate };

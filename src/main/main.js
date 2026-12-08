@@ -4,9 +4,10 @@
 //  - no page script can use Node, and the window cannot open another window or go to another page.
 // When currency rates arrive (a later version, off until the person turns them on), the one address they come from is
 // allowed here, by name, and nowhere else. docs/design-note.md has the reasons.
-const { app, BrowserWindow, clipboard, ipcMain, Menu, session } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { menuTemplate } = require('./menu');
 const { store } = require('./store');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -20,9 +21,23 @@ function themeList() {
   return JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8'));
 }
 
-/** Only the editing keys: the usual Electron menu has links to web pages and a reload. */
-function menu() {
-  Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []), { role: 'editMenu' }]));
+/** Built again whenever the settings are saved, so the ticks match what is on screen. */
+function menu(settings) {
+  const window = () => BrowserWindow.getAllWindows()[0];
+  const version = app.getVersion();
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
+    send: (command, value) => window()?.webContents.send('menu', command, value),
+    about: () => dialog.showMessageBox(window(), {
+      type: 'info',
+      title: 'About Recon Calculator',
+      message: `Recon Calculator ${version}`,
+      detail: 'A private calculator that sends nothing anywhere.\nBy the Recon Towers Dev Department.',
+    }),
+    themes: themeList(),
+    settings,
+    version,
+    mac: process.platform === 'darwin',
+  })));
 }
 
 function open() {
@@ -34,22 +49,21 @@ function open() {
   // The spell checker would download dictionaries. Nothing asks for the camera, the place or anything else.
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
-  menu();
+  menu(files.settings());
   ipcMain.handle('themes', () => themeList());
   ipcMain.handle('load', () => ({ settings: files.settings(), history: files.history(), version: app.getVersion() }));
-  ipcMain.handle('save-settings', (event, settings) => files.saveSettings(settings));
+  ipcMain.handle('save-settings', (event, settings) => { menu(settings); return files.saveSettings(settings); });
   ipcMain.handle('save-history', (event, sums) => files.saveHistory(sums));
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
 
   const win = new BrowserWindow({
     width: 820,
-    height: 680,
+    height: 700,
     minWidth: 340,
     minHeight: 560,
     title: 'Recon Calculator',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
-  win.setMenuBarVisibility(false);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));

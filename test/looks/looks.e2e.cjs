@@ -26,14 +26,15 @@ const SHOTS = process.env.LOOKS_SHOTS;
 // What's measured on each screen.
 const SCREENS = {
   answer: {
-    'title': '.toolbar h1', 'toolbar labels': '.toolbar label', 'toolbar menus': '.toolbar select', 'toolbar buttons': '.toolbar button',
+    'title': '.toolbar h1', 'toolbar buttons': '.toolbar button',
     'the sum': '#sum', 'the answer': '#answer', 'about the answer': '#detail', 'memory': '#memory', 'said': '#said',
-    'copy buttons': '.actions button', 'digits label': '.actions label', 'digits menu': '.actions select',
+    'copy buttons': '.actions button',
     'keys': '.key:not(.tb-primary)', 'equals': '.key.tb-primary',
     'history title': '.history h2', 'history switch': '.keep', 'history sums': '.h-sum', 'history answers': '.h-answer', 'history clear': '#history-clear',
   },
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
+  prefs: { 'preferences heading': '#prefs h2', 'preferences labels': '#prefs label', 'preferences boxes': '#prefs select', 'preferences close': '#prefs-close' },
   help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd', 'help notes': '#help .hint', 'help close': '#help-close' },
 };
 
@@ -200,9 +201,10 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     const bad = [];
     for (const [screen, groups] of Object.entries(SCREENS)) {
       await win.evaluate(fill, screen);
-      if (screen === 'help') await win.evaluate(() => { document.getElementById('help').showModal(); document.activeElement.blur(); });
+      const dialog = ['help', 'prefs'].includes(screen);
+      if (dialog) await win.evaluate((id) => { document.getElementById(id).showModal(); document.activeElement.blur(); }, screen);
       bad.push(...await readable(groups));
-      if (screen === 'help') await win.evaluate(() => document.getElementById('help').close());
+      if (dialog) await win.evaluate((id) => document.getElementById(id).close(), screen);
     }
     // Under the pointer: each kind of button.
     await win.evaluate(fill, 'answer');
@@ -214,7 +216,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     // A narrow window, where the history lies over the keypad.
     await win.setViewportSize({ width: 380, height: 640 });
     await win.evaluate(() => { document.getElementById('history').hidden = false; });
-    bad.push(...await readable({ 'narrow: history sums': '.h-sum', 'narrow: history answers': '.h-answer', 'narrow: history title': '.history h2', 'narrow: toolbar': '.toolbar select, .toolbar button' }));
+    bad.push(...await readable({ 'narrow: history sums': '.h-sum', 'narrow: history answers': '.h-answer', 'narrow: history title': '.history h2', 'narrow: toolbar': '.toolbar button' }));
     await win.setViewportSize({ width: 760, height: 720 });
     return bad;
   }

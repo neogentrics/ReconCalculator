@@ -40,6 +40,13 @@ const type = async (text) => { await win.focus('#sum'); await win.keyboard.type(
 const enter = () => win.keyboard.press('Enter');
 const clear = () => win.keyboard.press('Escape');
 const history = () => win.$$eval('.history-item', (items) => items.map((item) => [...item.children].map((c) => c.textContent).join(' | ')));
+const menu = (id) => app.evaluate(({ Menu }, name) => Menu.getApplicationMenu().getMenuItemById(name).click(), id);
+const prefs = async (fn) => {
+  await menu('preferences');
+  await win.waitForSelector('#prefs[open]');
+  await fn();
+  await win.click('#prefs-close');
+};
 const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
 (async () => {
@@ -88,9 +95,9 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await clear();
     await type('2/3');
     await enter();
-    await win.selectOption('#digits', '4');
+    await prefs(() => win.selectOption('#digits', '4'));
     assert.equal(await answer(), '≈ 0.6667');
-    await win.selectOption('#digits', '10');
+    await prefs(() => win.selectOption('#digits', '10'));
   });
 
   await step('a sum that can’t be done says so in words and is not kept', async () => {
@@ -157,7 +164,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   await step('every key can be reached and pressed from the keyboard', async () => {
     await clear();
-    await win.focus('#digits');
+    await win.focus('#copy-sum');
     const names = [];
     const count = await win.$$eval('.key', (keys) => keys.length);
     for (let i = 0; i < count; i++) {
@@ -191,8 +198,10 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     assert.equal(await sum(), '0.1+0.2');
     assert.equal(await answer(), '0.3');
     const theme = await win.$$eval('#theme option', (options) => options.at(-1).value);
-    await win.selectOption('#theme', theme);
-    await win.selectOption('#look', 'glass');
+    await prefs(async () => {
+      await win.selectOption('#theme', theme);
+      await win.selectOption('#look', 'glass');
+    });
     await app.close();
     await launch();
     assert.deepEqual(await history(), ['1/7 | ≈ 0.1428571429', '0.1+0.2 | = 0.3']);
@@ -216,8 +225,21 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await win.check('#history-keep');
   });
 
-  await step('the theme box has room for its longest name, with the bar on one line', async () => {
-    await win.setViewportSize({ width: 800, height: 640 });
+  await step('the menu bar is there, and sets the theme and the look', async () => {
+    const shown = await app.evaluate(({ BrowserWindow, Menu }) => ({
+      visible: BrowserWindow.getAllWindows()[0].isMenuBarVisible(),
+      names: Menu.getApplicationMenu().items.map((i) => i.label.replace('&', '')),
+    }));
+    assert.ok(shown.visible || process.platform === 'darwin', 'the menu bar shows');
+    assert.deepEqual(shown.names.slice(-4), ['File', 'Edit', 'View', 'Help']);
+    await menu('theme:auto');
+    await menu('look:metallic');
+    await win.waitForFunction(() => document.getElementById('theme').value === 'auto' && document.documentElement.dataset.surface === 'metallic');
+    await menu('help');
+    await win.waitForSelector('#help[open]');
+    await menu('preferences');
+    await win.waitForSelector('#prefs[open]');
+    assert.equal(await win.$$eval('dialog[open]', (d) => d.length), 1, 'one dialog at a time');
     const room = await win.$eval('#theme', (select) => {
       const pen = document.createElement('canvas').getContext('2d');
       pen.font = getComputedStyle(select).font;
@@ -225,6 +247,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
       return select.clientWidth - longest;
     });
     assert.ok(room >= 24, `room left beside the words and the arrow: ${room}`);
+    await win.click('#prefs-close');
     const bar = await win.$eval('.toolbar', (el) => el.getBoundingClientRect().height);
     assert.ok(bar < 60, `the bar is ${bar} high`);
   });
