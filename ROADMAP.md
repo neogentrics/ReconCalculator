@@ -23,6 +23,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Every release must:** install on a clean computer with nothing else set up, keep your history when it updates, pass its automated tests on Windows, Mac and Linux, pass the contrast and button-name checks in every theme and every look, work from the keyboard alone, never send anything over the internet unless that release's own page says which feature does and the person turned it on, and ship with an up-to-date `THIRD_PARTY_NOTICES.md`.
 
+**Next update: recon-theme v0.5.0** 🙋 (owner's rule, 8 December 2026). The very next release takes it, and none goes out without it: link `theme/buttons.css` after the app's own styles and the looks, check this app's own button class names against it, and offer Crystal, the fourth look, wherever the looks are listed. Planned, not started. Details are under "Theme v0.5.0" in `docs/app-suite.md` in rt-markdown-reader.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
