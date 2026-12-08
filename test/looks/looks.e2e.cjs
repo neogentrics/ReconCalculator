@@ -35,7 +35,9 @@ const SCREENS = {
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
   prefs: { 'preferences heading': '#prefs h2', 'preferences labels': '#prefs label', 'preferences boxes': '#prefs select', 'preferences close': '#prefs-close', 'import settings': '#settings-import', 'export settings': '#settings-export' },
-  help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd', 'help notes': '#help .hint', 'help close': '#help-close' },
+  help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd' },
+  // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
+  helpEnd: { 'help notes': '#help .hint', 'help close': '#help-close' },
 };
 
 /** Put sample words on a screen, the way the app writes them. */
@@ -201,10 +203,17 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     const bad = [];
     for (const [screen, groups] of Object.entries(SCREENS)) {
       await win.evaluate(fill, screen);
-      const dialog = ['help', 'prefs'].includes(screen);
-      if (dialog) await win.evaluate((id) => { document.getElementById(id).showModal(); document.activeElement.blur(); }, screen);
+      const dialog = { help: 'help', helpEnd: 'help', prefs: 'prefs' }[screen];
+      if (dialog) {
+        await win.evaluate(([id, end]) => {
+          const box = document.getElementById(id);
+          box.showModal();
+          box.scrollTop = end ? box.scrollHeight : 0;
+          document.activeElement.blur();
+        }, [dialog, screen === 'helpEnd']);
+      }
       bad.push(...await readable(groups));
-      if (dialog) await win.evaluate((id) => document.getElementById(id).close(), screen);
+      if (dialog) await win.evaluate((id) => document.getElementById(id).close(), dialog);
     }
     // Under the pointer: each kind of button.
     await win.evaluate(fill, 'answer');
