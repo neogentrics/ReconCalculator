@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+### 0.1.0-alpha.2 (7 December 2026, test build)
+
 - Fixed: the theme menu has room for its longest name (Auto now reads "Auto (system)"), and the window opens a little wider.
 - Fixed: Help opens at its top.
 - Fixed: dragging across the keys no longer highlights their labels.
