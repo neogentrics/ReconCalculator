@@ -87,3 +87,63 @@ test('plus or minus changes the sign of what the sum ends with, and twice puts i
   assert.strictEqual(Calc.toggleSign(''), '−');
   assert.strictEqual(Calc.toggleSign('5 +'), '5 +');
 });
+
+// ---- Decimal point or comma, and thousands
+
+const COMMA = Calc.style({ decimal: 'comma', thousands: 'mark' });
+const SPACED = Calc.style({ decimal: 'comma', thousands: 'space' });
+const worked = (text, how) => {
+  const got = Calc.evaluate(text, how);
+  return got.ok ? Calc.format(got.value, 10, how).text : got.code;
+};
+
+test('with a decimal comma, a comma is the point and points group thousands', () => {
+  assert.equal(worked('0,1 + 0,2', COMMA), '0,3');
+  assert.equal(worked('1.500 × 2', COMMA), '3.000');
+  assert.equal(worked('12,5% of 80', COMMA), '10');
+  assert.equal(worked('1.234.567,5 − 1', COMMA), '1.234.566,5');
+  for (const refused of ['1.5', '0.125', '1,2,3', '1.00,5', '.5']) assert.match(worked(refused, COMMA), /^(comma|number)$/, refused);
+  assert.match(Calc.evaluate('1.5', COMMA).error, /Points can only group thousands/);
+});
+
+test('a leading zero is never a thousands group', () => {
+  assert.equal(worked('0,125'), 'comma');
+});
+
+test('spaces group thousands only when chosen', () => {
+  assert.equal(worked('1 000 000 + 0,5', SPACED), '1 000 000,5');
+  assert.equal(worked('1 000 + 1 000', SPACED), '2 000');
+  assert.equal(worked('1 000 + 1'), 'missing-sign');
+  assert.equal(worked('1 0000', SPACED), 'number');
+});
+
+test('answers, fractions and repeating decimals are written in the style', () => {
+  const third = Calc.format(Calc.evaluate('4000 ÷ 3').value, 4, COMMA);
+  assert.deepEqual([third.text, third.fraction, third.repeating], ['1.333,3333', '4.000/3', '1.333,(3)']);
+  assert.equal(Calc.literal(Calc.evaluate('1234.5').value, COMMA), '1234,5');
+});
+
+test('plus-minus works on numbers written in the style', () => {
+  assert.equal(Calc.toggleSign('5 + 1.000,5', COMMA), '5 + (−1.000,5)');
+  assert.equal(Calc.toggleSign('5 + (−1.000,5)', COMMA), '5 + 1.000,5');
+  assert.equal(Calc.toggleSign('1 000', SPACED), '−1 000');
+});
+
+test('a sum is rewritten between styles and keeps its answer', () => {
+  assert.equal(Calc.restyle('12.5% of 1,200 + .5e3', Calc.CANONICAL, COMMA), '12,5% of 1.200 + ,5e3');
+  assert.equal(Calc.restyle('1.200,5 × 3', COMMA, Calc.CANONICAL), '1,200.5 × 3');
+  assert.equal(Calc.restyle('1200 + 1,200', Calc.CANONICAL, Calc.style({})), '1200 + 1200');
+  assert.equal(Calc.restyle('1.2.3 + 4.5', Calc.CANONICAL, COMMA), '1.2.3 + 4,5');
+  for (const [sum] of rows) {
+    const was = Calc.evaluate(sum, Calc.CANONICAL);
+    if (!was.ok) continue;
+    for (const how of [COMMA, SPACED]) {
+      const there = Calc.evaluate(Calc.restyle(sum, Calc.CANONICAL, how), how);
+      assert.ok(there.ok, `${sum}: ${there.error}`);
+      assert.equal(exact(there.value), exact(was.value), sum);
+      // And the answer, as written in that style, can be typed or pasted back.
+      const written = Calc.format(was.value, 10, how);
+      if (written.exact) assert.equal(exact(Calc.evaluate(written.text, how).value), exact(was.value), written.text);
+    }
+  }
+});

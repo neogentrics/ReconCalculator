@@ -1,0 +1,18 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { pack, unpack } = require('../src/main/settings-file');
+
+test('what is exported is read back, and nothing else goes into the file', () => {
+  const settings = { theme: 'dark', look: 'glass', digits: 4, decimal: 'comma', thousands: 'space', keepHistory: false, historyOpen: true, largeText: true };
+  const file = pack({ ...settings, themeNamesMoved: 4, sums: ['1+1'], surprise: 'x' });
+  assert.deepEqual(unpack(file), settings);
+  assert.deepEqual(unpack(`﻿${file}`), settings);
+  assert.doesNotMatch(file, /sums|surprise|themeNamesMoved/);
+});
+
+test('a file that is not an export is turned down', () => {
+  for (const bad of ['', 'hello', '[]', 'null', '{"theme":"dark"}', '{"app":"Other","kind":"settings","settings":{}}', ' '.repeat(200000)]) {
+    assert.equal(unpack(bad), null, bad.slice(0, 40));
+  }
+});

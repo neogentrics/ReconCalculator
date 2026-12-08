@@ -1,0 +1,24 @@
+'use strict';
+// Settings as a file a person can move to another computer. It holds the choices only: no history, no memory, and
+// nothing about this computer's screens. What each value may be is checked by the page, as it is for the saved file.
+
+const KEYS = ['theme', 'look', 'digits', 'decimal', 'thousands', 'keepHistory', 'historyOpen', 'largeText'];
+const MAX_BYTES = 100000;
+
+const pick = (from) => Object.fromEntries(KEYS.filter((key) => Object.hasOwn(from, key)).map((key) => [key, from[key]]));
+
+const pack = (settings) => `${JSON.stringify({ app: 'Recon Calculator', kind: 'settings', version: 1, settings: pick(settings) }, null, 2)}\n`;
+
+/** The choices in an exported file, or null when the text is not one. */
+function unpack(text) {
+  if (text.length > MAX_BYTES) return null;
+  try {
+    const data = JSON.parse(text.replace(/^﻿/, ''));        // Notepad may add the mark
+    const ours = data?.app === 'Recon Calculator' && data.kind === 'settings' && data.settings && typeof data.settings === 'object';
+    return ours ? pick(data.settings) : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { pack, unpack, MAX_BYTES };

@@ -16,4 +16,5 @@ test('thousands marks are not read out, and a decimal comma is', () => {
   assert.equal(spoken('1,234,567.5'), '1234567.5');
   assert.equal(spoken('1.234.567,5', ','), '1234567 comma 5');
   assert.equal(spoken('1 000 + ,5', ','), '1000 plus comma 5');
+  assert.equal(spoken('12 000 000 - 5'), '12000000 minus 5');      // typed with plain spaces
 });

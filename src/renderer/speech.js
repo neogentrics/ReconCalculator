@@ -13,7 +13,7 @@
     if (alone) return alone;
     const mark = decimal === ',' ? '\\.' : ',';
     // Thousands marks go: the reader says the number itself.
-    let out = text.replace(new RegExp(`(\\d)[${mark}\\u00a0\\u202f](?=\\d{3}(?!\\d))`, 'g'), '$1');
+    let out = text.replace(new RegExp(`(\\d)[${mark} \\u00a0\\u202f](?=\\d{3}(?!\\d))`, 'g'), '$1');
     if (decimal === ',') out = out.replace(/,(?=\d)/g, ' comma ').replace(/(\d),/g, '$1 comma');
     for (const [sign, word] of WORDS) out = out.replace(sign, ` ${word} `);
     return out.replace(/\s+/g, ' ').trim();

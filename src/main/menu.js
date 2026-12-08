@@ -27,6 +27,9 @@ function menuTemplate({ send, about, themes, settings, version, mac = false }) {
     {
       label: '&File',
       submenu: [
+        item('settings-import', 'Import Settings…'),
+        item('settings-export', 'Export Settings…'),
+        { type: 'separator' },
         item('history-clear', 'Clear History'),
         ...(mac ? [{ role: 'close' }] : [{ type: 'separator' }, { role: 'quit', label: 'Exit' }]),
       ],

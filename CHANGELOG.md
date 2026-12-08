@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added: the window opens at the size, place and monitor it was last on, and on the main screen if that monitor is gone.
+- Added: a decimal comma and a thousands separator (none, the other mark, or a space), in Preferences. History is saved the same way whatever you choose, so old sums keep their meaning.
+- Added: export and import settings as a file, from the File menu or Preferences.
+- Changed: a number starting with 0 is no longer read as grouped thousands, so "0,125" is refused instead of meaning 125.
+- Added: Mac (`.dmg`) and Linux (`.deb`, `.tar.gz`) packages, built and tested by CI. They are not signed, and releases don't publish them yet.
+- Changed: the CI workflow's actions are pinned to full commit ids.
 - Added: screen readers are told each keypad key, and the sum and its answer in words. History entries are read the same way.
 - Added: large text, in Preferences or the View menu.
 
