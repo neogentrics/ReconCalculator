@@ -263,7 +263,7 @@ async function start() {
   const [list, saved] = await Promise.all([window.calc.themes(), window.calc.load()]);
   const picker = $('theme');
   const lookPicker = $('look');
-  picker.append(new Option('Auto (follow the system)', 'auto'));
+  picker.append(new Option('Auto (system)', 'auto'));
   for (const group of list.groups) {
     const members = list.themes.filter((t) => t.group === group.id);
     if (!members.length) continue;
@@ -331,7 +331,7 @@ async function start() {
   });
   $('history-keep').addEventListener('change', () => { settings.keepHistory = $('history-keep').checked; saveSettings(); drawHistory(); });
   $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
-  $('help-open').addEventListener('click', () => $('help').showModal());
+  $('help-open').addEventListener('click', () => { $('help').showModal(); $('help').scrollTop = 0; });
   $('help-close').addEventListener('click', () => $('help').close());
 
   input.focus();

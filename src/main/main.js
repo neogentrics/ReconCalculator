@@ -42,7 +42,7 @@ function open() {
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
 
   const win = new BrowserWindow({
-    width: 720,
+    width: 820,
     height: 680,
     minWidth: 340,
     minHeight: 560,

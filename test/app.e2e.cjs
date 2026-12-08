@@ -216,6 +216,39 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await win.check('#history-keep');
   });
 
+  await step('the theme box has room for its longest name, with the bar on one line', async () => {
+    await win.setViewportSize({ width: 800, height: 640 });
+    const room = await win.$eval('#theme', (select) => {
+      const pen = document.createElement('canvas').getContext('2d');
+      pen.font = getComputedStyle(select).font;
+      const longest = Math.max(...[...select.options].map((o) => pen.measureText(o.textContent).width));
+      return select.clientWidth - longest;
+    });
+    assert.ok(room >= 24, `room left beside the words and the arrow: ${room}`);
+    const bar = await win.$eval('.toolbar', (el) => el.getBoundingClientRect().height);
+    assert.ok(bar < 60, `the bar is ${bar} high`);
+  });
+
+  await step('Help opens at its top, every time', async () => {
+    await win.setViewportSize({ width: 760, height: 560 });
+    for (let i = 0; i < 2; i += 1) {
+      await win.click('#help-open');
+      assert.equal(await win.$eval('#help', (d) => d.scrollTop), 0);
+      await win.$eval('#help', (d) => { d.scrollTop = d.scrollHeight; });
+      await win.click('#help-close');
+    }
+  });
+
+  await step('dragging over the keys selects nothing, and the numbers grow with the window', async () => {
+    assert.equal(await win.$eval('.key', (k) => getComputedStyle(k).userSelect), 'none');
+    const size = () => win.$eval('.key.tb-primary', (k) => parseFloat(getComputedStyle(k).fontSize));
+    await win.setViewportSize({ width: 760, height: 720 });
+    const usual = await size();
+    await win.setViewportSize({ width: 1900, height: 1040 });
+    assert.ok(await size() > usual * 1.5, `${usual} to ${await size()}`);
+    await win.setViewportSize({ width: 760, height: 720 });
+  });
+
   await step('a narrow window keeps the history out of the way until asked', async () => {
     await win.setViewportSize({ width: 360, height: 600 });
     await app.close();

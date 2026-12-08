@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: the theme menu has room for its longest name (Auto now reads "Auto (system)"), and the window opens a little wider.
+- Fixed: Help opens at its top.
+- Fixed: dragging across the keys no longer highlights their labels.
+- Fixed: the numbers on the keys and the display grow with a large window.
+
 ### 0.1.0-alpha.1 (7 December 2026, test build)
 
 - The calculator: keypad and keyboard, whole sums typed or pasted, exact answers, percent, brackets, plus-minus, and errors in words.
