@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added: a menu bar (File, Edit, View, Help) like the other Recon Towers apps.
+- Changed: Theme, Look and the number of digits are now in Preferences (Ctrl+,). Theme and Look are also in the View menu.
+
 ### 0.1.0-alpha.2 (7 December 2026, test build)
 
 - Fixed: the theme menu has room for its longest name (Auto now reads "Auto (system)"), and the window opens a little wider.
