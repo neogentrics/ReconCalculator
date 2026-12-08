@@ -51,16 +51,6 @@
       "THIRD_PARTY_NOTICES.md",
       "!node_modules/fraction.js/{tests,examples,src}/**"
     ],
-    "extraFiles": [
-      {
-        "from": "LICENSE",
-        "to": "LICENSE.txt"
-      },
-      {
-        "from": "THIRD_PARTY_NOTICES.md",
-        "to": "THIRD_PARTY_NOTICES.md"
-      }
-    ],
     "electronLanguages": [
       "en-US"
     ],
@@ -70,7 +60,17 @@
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "extraFiles": [
+        {
+          "from": "LICENSE",
+          "to": "LICENSE.txt"
+        },
+        {
+          "from": "THIRD_PARTY_NOTICES.md",
+          "to": "THIRD_PARTY_NOTICES.md"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -96,7 +96,17 @@
       "category": "public.app-category.utilities",
       "icon": "build/icon.png",
       "identity": "-",
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "extraResources": [
+        {
+          "from": "LICENSE",
+          "to": "LICENSE.txt"
+        },
+        {
+          "from": "THIRD_PARTY_NOTICES.md",
+          "to": "THIRD_PARTY_NOTICES.md"
+        }
+      ]
     },
     "dmg": {
       "artifactName": "Recon-Calculator-${version}-mac-${arch}.${ext}"
@@ -111,7 +121,17 @@
       "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
       "synopsis": "A private calculator with exact answers",
       "syncDesktopName": true,
-      "artifactName": "Recon-Calculator-${version}-linux-${arch}.${ext}"
+      "artifactName": "Recon-Calculator-${version}-linux-${arch}.${ext}",
+      "extraFiles": [
+        {
+          "from": "LICENSE",
+          "to": "LICENSE.txt"
+        },
+        {
+          "from": "THIRD_PARTY_NOTICES.md",
+          "to": "THIRD_PARTY_NOTICES.md"
+        }
+      ]
     },
     "deb": {
       "artifactName": "Recon-Calculator-${version}-linux-${arch}.${ext}"

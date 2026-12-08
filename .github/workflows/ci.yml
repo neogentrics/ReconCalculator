@@ -144,7 +144,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # electron-builder skips signing for a pull request to protect certificates. The ad-hoc signature uses none.
       - run: npm run dist:mac
+        env:
+          CSC_FOR_PULL_REQUEST: 'true'
       # Both are checked for a whole signature (ad-hoc: no Apple certificate); the one for this machine is also used.
       - name: Each disk image holds a whole app, and the installed app works
         timeout-minutes: 10
