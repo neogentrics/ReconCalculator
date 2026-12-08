@@ -292,6 +292,30 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     assert.ok(await win.isVisible('.keys'));
   });
 
+  await step('the window comes back where it was, and onto a screen when that place is gone', async () => {
+    const bounds = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+    const near = (got, want, what) => {
+      for (const side of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(got[side] - want[side]) <= 2, `${what}: ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
+    };
+    const area = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea);
+    await app.evaluate(({ BrowserWindow }, to) => BrowserWindow.getAllWindows()[0].setBounds(to), { x: area.x + 60, y: area.y + 40, width: 600, height: 600 });
+    await win.waitForTimeout(300);
+    const moved = await bounds();
+    // Twice, so that a window that creeps a little at every start is caught.
+    for (let start = 1; start <= 2; start += 1) {
+      await app.close();
+      await launch();
+      near(await bounds(), moved, `start ${start}`);
+    }
+    await app.close();
+    const file = path.join(profile, 'window.json');
+    const away = { bounds: { x: 40000, y: 300, width: 600, height: 600 }, display: { id: -5, bounds: { x: 39000, y: 0, width: 1920, height: 1080 } }, maximized: false };
+    fs.writeFileSync(file, JSON.stringify(away));
+    await launch();
+    const back = await bounds();
+    assert.ok(back.x >= area.x && back.x + back.width <= area.x + area.width && back.y >= area.y, `on the screen: ${JSON.stringify(back)}`);
+  });
+
   await step('nothing gets out: a server on this computer hears nothing', async () => {
     let heard = 0;
     const server = http.createServer((request, response) => { heard += 1; response.end('ok'); });

@@ -89,7 +89,7 @@ Taken from `neogentrics/recon-theme` at **v0.4.0** (26 themes, three finishes) w
 
 ## 5. Where things are kept
 
-A settings file and a history file in the app's own user folder (`settings.json` and `history.json`, from 0.1.0-alpha.1), so they can be exported later. Memory is not saved. Nothing is encrypted at first: a tax scenario is private, but it sits in the same place as the person's other files on their own computer. Whether saved scenarios need a lock is a question for v1.7. The suite's other apps' notes on keeping private data (RT Author Desk's design for a private vault) are the thing to read first.
+A settings file and a history file in the app's own user folder (`settings.json` and `history.json`, from 0.1.0-alpha.1), so they can be exported later. A third, `window.json`, keeps where the window was; it belongs to this computer and is not part of the settings. Memory is not saved. Nothing is encrypted at first: a tax scenario is private, but it sits in the same place as the person's other files on their own computer. Whether saved scenarios need a lock is a question for v1.7. The suite's other apps' notes on keeping private data (RT Author Desk's design for a private vault) are the thing to read first.
 
 ## 6. Tax estimates: how to stay honest
 

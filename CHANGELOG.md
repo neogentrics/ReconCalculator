@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: the window opens at the size, place and monitor it was last on, and on the main screen if that monitor is gone.
+
 ### 0.1.0-alpha.3 (7 December 2026, test build)
 
 - Added: a menu bar (File, Edit, View, Help) like the other Recon Towers apps.
