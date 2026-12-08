@@ -53,7 +53,7 @@
       <button type="button" class="tb-btn key" data-insert=" − " aria-label="Minus">−</button>
       <button type="button" class="tb-btn key" data-act="sign" aria-label="Plus or minus" title="Plus or minus (F9)">±</button>
       <button type="button" class="tb-btn key" data-insert="0">0</button>
-      <button type="button" class="tb-btn key" data-insert="." aria-label="Point">.</button>
+      <button type="button" class="tb-btn key" id="key-decimal" data-insert="." aria-label="Point">.</button>
       <button type="button" class="tb-btn key" data-insert=" + " aria-label="Plus">+</button>
       <button type="button" class="tb-btn key" data-insert="%" aria-label="Percent">%</button>
       <button type="button" class="tb-btn key" data-insert=" of " aria-label="Of, as in 10% of 50">of</button>
@@ -80,7 +80,23 @@
       <option value="glass">Glass</option>
     </select>
     <label for="digits">Digits shown</label> <select id="digits"></select>
+    <label for="decimal">Decimal mark</label>
+    <select id="decimal">
+      <option value="point">Point (0.5)</option>
+      <option value="comma">Comma (0,5)</option>
+    </select>
+    <label for="thousands">Thousands separator</label>
+    <select id="thousands">
+      <option value="none">None (1000)</option>
+      <option value="mark">Comma (1,000)</option>
+      <option value="space">Space (1 000)</option>
+    </select>
   </div>
+  <div class="actions">
+    <button type="button" class="tb-btn" id="settings-import">Import settings…</button>
+    <button type="button" class="tb-btn" id="settings-export">Export settings…</button>
+  </div>
+  <p class="hint" id="prefs-said" role="status"></p>
   <button type="button" class="tb-btn" id="prefs-close">Close</button>
 </dialog>
 <dialog class="shortcuts" id="help" aria-labelledby="help-title">
@@ -100,13 +116,14 @@
   </dl>
   <h3>Percent</h3>
   <dl>
-    <dt>12.5% of 80</dt><dd>10</dd>
+    <dt data-sum="12.5% of 80">12.5% of 80</dt><dd>10</dd>
     <dt>200 + 10%</dt><dd>220: a tenth of 200 is added</dd>
     <dt>200 − 10%</dt><dd>180</dd>
     <dt>200 × 10%</dt><dd>20</dd>
   </dl>
   <h3>Private</h3>
   <p class="hint">This calculator sends nothing anywhere. Your history and settings stay in a folder on this computer. Memory is forgotten when you close it.</p>
+  <p class="hint">Preferences can export your settings to a file and import them on another computer. History and memory are not in that file.</p>
   <p class="hint" id="version"></p>
   <button type="button" class="tb-btn" id="help-close">Close</button>
 </dialog>
