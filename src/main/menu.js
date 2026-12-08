@@ -49,6 +49,7 @@ function menuTemplate({ send, about, themes, settings, version, mac = false }) {
         { type: 'separator' },
         { label: 'Theme', submenu: [theme('auto', 'Auto (system)'), { type: 'separator' }, ...groups] },
         { label: 'Look', submenu: looks },
+        { id: 'large-text', label: 'Large Text', type: 'checkbox', checked: settings.largeText === true, click: () => send('large-text') },
         { type: 'separator' },
         { label: 'Zoom', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }] },
         { role: 'togglefullscreen' },

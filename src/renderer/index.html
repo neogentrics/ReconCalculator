@@ -21,7 +21,9 @@
     <section class="page display" aria-label="Display">
       <label class="sr-only" for="sum">Sum</label>
       <input id="sum" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type a sum, like 12.5% of 80 + 3">
-      <output id="answer" for="sum" aria-live="polite"></output>
+      <!-- What a screen reader is told goes in #spoken, in words; the answer on screen is not announced a second time. -->
+      <output id="answer" for="sum" aria-live="off"></output>
+      <p id="spoken" class="sr-only" role="status"></p>
       <p id="detail" class="detail"></p>
       <p class="status"><span id="memory"></span><span id="said" role="status"></span></p>
     </section>
@@ -31,11 +33,11 @@
         <button type="button" class="tb-btn" id="copy-sum">Copy sum</button>
       </div>
       <div class="keys" role="group" aria-label="Keypad">
-      <button type="button" class="tb-btn key small" data-act="mc" aria-label="Memory clear" title="Memory clear (Ctrl+L)">MC</button>
-      <button type="button" class="tb-btn key small" data-act="mr" aria-label="Memory recall" title="Memory recall (Ctrl+R)">MR</button>
-      <button type="button" class="tb-btn key small" data-act="m-add" aria-label="Memory add" title="Memory add (Ctrl+P)">M+</button>
-      <button type="button" class="tb-btn key small" data-act="m-sub" aria-label="Memory subtract" title="Memory subtract (Ctrl+Q)">M−</button>
-      <button type="button" class="tb-btn key" data-act="clear" aria-label="Clear" title="Clear (Esc)">C</button>
+      <button type="button" class="tb-btn key small" data-act="mc" aria-keyshortcuts="Control+L" aria-label="Memory clear" title="Memory clear (Ctrl+L)">MC</button>
+      <button type="button" class="tb-btn key small" data-act="mr" aria-keyshortcuts="Control+R" aria-label="Memory recall" title="Memory recall (Ctrl+R)">MR</button>
+      <button type="button" class="tb-btn key small" data-act="m-add" aria-keyshortcuts="Control+P" aria-label="Memory add" title="Memory add (Ctrl+P)">M+</button>
+      <button type="button" class="tb-btn key small" data-act="m-sub" aria-keyshortcuts="Control+Q" aria-label="Memory subtract" title="Memory subtract (Ctrl+Q)">M−</button>
+      <button type="button" class="tb-btn key" data-act="clear" aria-keyshortcuts="Escape" aria-label="Clear" title="Clear (Esc)">C</button>
       <button type="button" class="tb-btn key" data-act="back" aria-label="Backspace" title="Backspace (Backspace)">⌫</button>
       <button type="button" class="tb-btn key" data-insert="(" aria-label="Open bracket">(</button>
       <button type="button" class="tb-btn key" data-insert=")" aria-label="Close bracket">)</button>
@@ -51,13 +53,13 @@
       <button type="button" class="tb-btn key" data-insert="2">2</button>
       <button type="button" class="tb-btn key" data-insert="3">3</button>
       <button type="button" class="tb-btn key" data-insert=" − " aria-label="Minus">−</button>
-      <button type="button" class="tb-btn key" data-act="sign" aria-label="Plus or minus" title="Plus or minus (F9)">±</button>
+      <button type="button" class="tb-btn key" data-act="sign" aria-keyshortcuts="F9" aria-label="Plus or minus" title="Plus or minus (F9)">±</button>
       <button type="button" class="tb-btn key" data-insert="0">0</button>
       <button type="button" class="tb-btn key" data-insert="." aria-label="Point">.</button>
       <button type="button" class="tb-btn key" data-insert=" + " aria-label="Plus">+</button>
       <button type="button" class="tb-btn key" data-insert="%" aria-label="Percent">%</button>
       <button type="button" class="tb-btn key" data-insert=" of " aria-label="Of, as in 10% of 50">of</button>
-      <button type="button" class="tb-btn key tb-primary wide" data-act="equals" aria-label="Equals" title="Equals (Enter)">=</button>
+      <button type="button" class="tb-btn key tb-primary wide" data-act="equals" aria-keyshortcuts="Enter" aria-label="Equals" title="Equals (Enter)">=</button>
       </div>
     </div>
   </main>
@@ -80,6 +82,7 @@
       <option value="glass">Glass</option>
     </select>
     <label for="digits">Digits shown</label> <select id="digits"></select>
+    <label for="large-text">Large text</label> <input type="checkbox" id="large-text">
   </div>
   <button type="button" class="tb-btn" id="prefs-close">Close</button>
 </dialog>
@@ -112,6 +115,7 @@
 </dialog>
 <script src="../../node_modules/fraction.js/dist/fraction.min.js"></script>
 <script src="engine.js"></script>
+<script src="speech.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
