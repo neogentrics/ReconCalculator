@@ -7,6 +7,7 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Actions are pinned to a full commit id, with its version beside it; Dependabot moves both together.
 permissions:
   contents: read
 
@@ -24,8 +25,8 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -62,8 +63,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -90,11 +91,75 @@ jobs:
           $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
       # Kept only when someone runs this workflow by hand, or for a release tag (the next job publishes it).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
           name: recon-calculator-windows-test-build
           path: dist/*.exe
+          retention-days: 14
+
+  # Mac and Linux: built, installed the way a person installs them, and used by the same test. The release below
+  # still publishes only the Windows files.
+  linux-package:
+    name: Linux packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      - name: The .deb installs, and the installed app starts with its sandbox and works
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ./dist/Recon-Calculator-*-linux-amd64.deb
+          xvfb-run -a recon-calculator --smoke | tee smoke.log && grep -q "window loaded$" smoke.log
+          RCALC_APP="/opt/Recon Calculator/recon-calculator" xvfb-run -a npm run test:app
+      - name: The .tar.gz unpacks to an app that works
+        timeout-minutes: 10
+        run: |
+          mkdir unpacked && tar -xzf dist/Recon-Calculator-*-linux-x64.tar.gz -C unpacked
+          RCALC_APP="$(echo "$PWD"/unpacked/*/recon-calculator)" xvfb-run -a npm run test:app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: recon-calculator-linux-test-build
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+          retention-days: 14
+
+  mac-package:
+    name: Mac disk images
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:mac
+      # Both are checked for a whole signature (ad-hoc: no Apple certificate); the one for this machine is also used.
+      - name: Each disk image holds a whole app, and the installed app works
+        timeout-minutes: 10
+        run: |
+          for arch in x64 arm64; do
+            hdiutil attach -nobrowse -readonly -mountpoint "/Volumes/rcalc-$arch" dist/Recon-Calculator-*-mac-$arch.dmg
+            codesign --verify --deep --strict "/Volumes/rcalc-$arch/Recon Calculator.app"
+          done
+          cp -R "/Volumes/rcalc-arm64/Recon Calculator.app" /Applications/
+          RCALC_APP="/Applications/Recon Calculator.app/Contents/MacOS/Recon Calculator" npm run test:app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: recon-calculator-mac-test-build
+          path: dist/*.dmg
           retention-days: 14
 
   # Only for a tag, and a tag is pushed only with the owner's yes. Publishes exactly the files tested above.
@@ -107,8 +172,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: recon-calculator-windows-test-build
           path: dist
