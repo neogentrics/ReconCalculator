@@ -16,6 +16,10 @@
 //   200 × 10%      20
 //   10% + 5%       15%    (two percents just add)
 // A percent takes the left side only when it stands alone: in 50 + 10% × 2 it is the plain number 0.1.
+//
+// How numbers are written is a `style`: { decimal: '.' or ',', group: what goes between thousands, or '' }. Whichever
+// mark is not the decimal one may always group thousands in a typed sum (1,000, or 1.000 with a decimal comma), and a
+// space may too when the style says so. History is saved in one style, CANONICAL, and rewritten for the screen.
 (function (root) {
   const Fraction = typeof require === 'function' ? require('fraction.js') : root.Fraction;
 
@@ -31,12 +35,43 @@
   }
   const fail = (code, message) => { throw new SumError(code, message); };
 
-  const SIGNS = { '+': '+', '-': '-', '−': '-', '–': '-', '*': '*', '×': '*', '·': '*', x: '*', X: '*', '/': '/', '÷': '/', '%': '%', '(': '(', ')': ')' };
-  // Digits, with commas only where they group thousands; a point; an optional power of ten.
-  const NUMBER = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eE]([+\-−]?\d+))?/;
+  const PLAIN = { decimal: '.', group: '' };
+  const CANONICAL = { decimal: '.', group: ',' };
+  const SPACE = '\u00a0';                 // written between thousands; any of these three is read
+  const SPACES = ' \u00a0\u202f';
 
-  function number(whole, exponent) {
-    const [int, frac = ''] = whole.replace(/,/g, '').split('.');
+  /** The style for the saved choices: decimal 'point' or 'comma'; thousands 'none', 'mark' or 'space'. */
+  function style({ decimal, thousands } = {}) {
+    const point = decimal === 'comma' ? ',' : '.';
+    const mark = point === ',' ? '.' : ',';
+    return { decimal: point, group: thousands === 'mark' ? mark : thousands === 'space' ? SPACE : '' };
+  }
+
+  /** The patterns for one style. `mark` is the sign that is not the decimal one. */
+  function patterns({ decimal, group }) {
+    const mark = decimal === ',' ? '.' : ',';
+    const point = `\\${decimal}`;
+    const between = `\\${mark}${group === SPACE ? SPACES : ''}`;
+    // Thousands are grouped in threes by one kind of mark, and never start with a 0: 0,125 is not one hundred and twenty-five.
+    const grouped = `[1-9]\\d{0,2}([${between}])\\d{3}(?:\\2\\d{3})*`;
+    const whole = `(?:${grouped}|\\d+)(?:${point}\\d*)?|${point}\\d+`;
+    return {
+      mark,
+      number: new RegExp(`^(${whole})(?:[eE]([+\\-−]?\\d+))?`),
+      last: `(?:\\d{1,3}(?:[${between}]\\d{3})+|\\d+)(?:${point}\\d*)?|${point}\\d+`,
+      ungroup: new RegExp(`[${between}]`, 'g'),
+    };
+  }
+
+  const group = (digits, between) => (between ? digits.replace(/\B(?=(\d{3})+$)/g, between) : digits);
+
+  /** A plain result ("-1234.5", "0.1(6)", "1000/3") written in a style. */
+  const dress = (text, to) => text.replace(/(\d+)(\.[\d()]*)?/g,
+    (all, int, rest) => group(int, to.group) + (rest ? to.decimal + rest.slice(1) : ''));
+
+  const SIGNS = { '+': '+', '-': '-', '−': '-', '–': '-', '*': '*', '×': '*', '·': '*', x: '*', X: '*', '/': '/', '÷': '/', '%': '%', '(': '(', ')': ')' };
+  function number(whole, exponent, decimal, ungroup) {
+    const [int, frac = ''] = whole.replace(ungroup, '').split(decimal);
     let n = BigInt((int || '0') + frac);
     let d = 10n ** BigInt(frac.length);
     if (exponent !== undefined) {
@@ -48,7 +83,11 @@
     return new Fraction(n, d);
   }
 
-  function tokens(text) {
+  function tokens(text, how) {
+    const { mark, number: NUMBER, ungroup } = patterns(how);
+    const grouping = how.decimal === ','
+      ? 'Points can only group thousands, as in 1.000. Use a comma for decimals.'
+      : 'Commas can only group thousands, as in 1,000. Use a point for decimals.';
     const out = [];
     let i = 0;
     while (i < text.length) {
@@ -58,9 +97,9 @@
       const found = NUMBER.exec(rest);
       if (found) {
         const next = rest[found[0].length] || '';
-        if (next === ',') fail('comma', 'Commas can only group thousands, as in 1,000. Use a point for decimals.');
-        if (/[\d.]/.test(next)) fail('number', `“${/^[\d.,]+/.exec(rest)[0]}” isn’t a number I can read.`);
-        out.push({ type: 'number', text: found[0], value: number(found[1], found[2]) });
+        if (next === mark) fail('comma', grouping);
+        if (next === how.decimal || /\d/.test(next)) fail('number', `“${/^[\d.,]+/.exec(rest)[0]}” isn’t a number I can read.`);
+        out.push({ type: 'number', text: found[0], value: number(found[1], found[3], how.decimal, ungroup) });
         i += found[0].length;
         continue;
       }
@@ -68,7 +107,7 @@
       const sign = SIGNS[text[i]];
       if (sign) { out.push({ type: sign, text: text[i] }); i += 1; continue; }
       if (text[i] === '=' && !text.slice(i + 1).trim()) break;      // a pasted “2 + 2 =”
-      if (text[i] === ',') fail('comma', 'Commas can only group thousands, as in 1,000. Use a point for decimals.');
+      if (text[i] === ',' || text[i] === '.') fail('comma', grouping);
       const word = /^[^\s\d+\-−*×÷/()%]+/.exec(rest);
       fail('unknown', `I don’t know what “${(word ? word[0] : text[i]).slice(0, 12)}” means here.`);
     }
@@ -79,7 +118,7 @@
   const checked = (f) => (size(f) > MAX_DIGITS ? fail('too-big', 'That number is too large to work with.') : f);
   const HUNDRED = () => new Fraction(100n, 1n);
 
-  function parse(list) {
+  function parse(list, how) {
     let at = 0;
     let depth = 0;
     const peek = () => list[at]?.type;
@@ -164,17 +203,17 @@
     if (at < list.length) {
       const extra = list[at];
       if (extra.type === ')') fail('bracket', 'There is a “)” too many.');
-      if (extra.type === 'of') fail('of', '“of” follows a percent, as in 12.5% of 80.');
+      if (extra.type === 'of') fail('of', `“of” follows a percent, as in ${dress('12.5', how)}% of 80.`);
       fail('missing-sign', `A sign such as + or × is missing before “${extra.text}”.`);
     }
     return result.v;
   }
 
   /** Work out a typed sum: { ok: true, value } with an exact fraction, or { ok: false, code, error } in words. */
-  function evaluate(text) {
+  function evaluate(text, how = PLAIN) {
     try {
       if (String(text).length > MAX_LENGTH) fail('too-long', 'That sum is too long.');
-      return { ok: true, value: parse(tokens(String(text))) };
+      return { ok: true, value: parse(tokens(String(text), how), how) };
     } catch (err) {
       if (err instanceof SumError) return { ok: false, code: err.code, error: err.message };
       throw err;
@@ -217,13 +256,13 @@
    * `digits` places; below 1 the places are counted from the first digit that isn't zero, so a tiny answer never shows as 0.
    * Returns { text, exact, repeating, fraction }.
    */
-  function format(value, digits = 10) {
+  function format(value, digits = 10, how = PLAIN) {
     const { n, d } = value;
     const minus = value.s < 0n && n !== 0n ? '-' : '';
     const { ends, places: needed } = places(d);
-    const fraction = d === 1n ? null : `${minus}${n}/${d}`;
+    const fraction = d === 1n ? null : dress(`${minus}${n}/${d}`, how);
     if (ends && needed <= MAX_EXACT_PLACES) {
-      return { text: minus + point((n * 10n ** BigInt(needed)) / d, needed), exact: true, repeating: null, fraction };
+      return { text: dress(minus + point((n * 10n ** BigInt(needed)) / d, needed), how), exact: true, repeating: null, fraction };
     }
     let after = digits;
     if (n < d) {                       // count from the first digit that isn't zero
@@ -232,16 +271,16 @@
     }
     const rounded = (n * 10n ** BigInt(after) * 2n + d) / (d * 2n);
     const written = ends || needed > MAX_PERIOD ? null : repeating(n, d, needed);
-    return { text: minus + point(rounded, after), exact: false, repeating: written && minus + written, fraction };
+    return { text: dress(minus + point(rounded, after), how), exact: false, repeating: written && dress(minus + written, how), fraction };
   }
 
   /** A value written so that it can go back into a sum and mean exactly the same: 0.3, (-5) or (1÷3). */
-  function literal(value) {
+  function literal(value, how = PLAIN) {
     const { n, d } = value;
     const minus = value.s < 0n && n !== 0n ? '-' : '';
     const { ends, places: needed } = places(d);
     if (!ends || needed > 1000) return `(${minus}${n}÷${d})`;
-    const text = minus + point((n * 10n ** BigInt(needed)) / d, needed);
+    const text = minus + point((n * 10n ** BigInt(needed)) / d, needed).replace('.', how.decimal);
     return minus ? `(${text})` : text;
   }
 
@@ -249,7 +288,8 @@
    * The plus-or-minus key: change the sign of the number or bracket the sum ends with. After + it is bracketed, 5 + (−3);
    * a percent is not, since 200 + (−10%) would no longer take a tenth of 200.
    */
-  function toggleSign(text) {
+  function toggleSign(text, how = PLAIN) {
+    const { last } = patterns(how);
     const sum = text.replace(/\s+$/, '');
     if (!sum) return '−';
     const percent = sum.endsWith('%');
@@ -262,10 +302,10 @@
         if (body[start] === '(' && --depth === 0) break;
       }
       if (start < 0) return text;
-      const bracketed = /^\([-−](\d[\d,]*(?:\.\d*)?|\.\d+)\)$/.exec(body.slice(start));
+      const bracketed = new RegExp(`^\\([-−](${last})\\)$`).exec(body.slice(start));
       if (bracketed) return body.slice(0, start) + bracketed[1] + (percent ? '%' : '');
     } else {
-      const found = /(?:\d[\d,]*(?:\.\d*)?|\.\d+)(?:[eE][+\-−]?\d+)?$/.exec(body);
+      const found = new RegExp(`(?:${last})(?:[eE][+\\-−]?\\d+)?$`).exec(body);
       if (!found) return text;
       start = found.index;
     }
@@ -276,7 +316,33 @@
     return `${before}(−${operand})`;
   }
 
-  const api = { evaluate, format, literal, toggleSign };
+  /**
+   * A typed sum with its numbers rewritten from one style into another; everything else is left as typed. A number that
+   * was grouped stays grouped when the new style groups. Something that is not a number in the old style is not touched.
+   */
+  function restyle(text, from, to) {
+    const { number: NUMBER, ungroup } = patterns(from);
+    let out = '';
+    let i = 0;
+    while (i < text.length) {
+      const rest = text.slice(i);
+      const found = NUMBER.exec(rest);
+      const broken = /^[\d.,]+/.exec(rest);
+      if (found && !/^[\d.,]/.test(rest.slice(found[0].length))) {
+        const [int, frac] = found[1].split(from.decimal);
+        const digits = int.replace(ungroup, '');
+        out += (found[2] ? group(digits, to.group) : digits) + (frac === undefined ? '' : to.decimal + frac) + found[0].slice(found[1].length);
+        i += found[0].length;
+      } else {
+        const keep = broken ? broken[0] : rest[0];
+        out += keep;
+        i += keep.length;
+      }
+    }
+    return out;
+  }
+
+  const api = { evaluate, format, literal, toggleSign, restyle, style, CANONICAL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Calc = api;
 }(this));

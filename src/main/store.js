@@ -1,5 +1,6 @@
 'use strict';
-// The two files the app keeps, both in its own user folder: settings.json and history.json. Nothing else is written.
+// The three files the app keeps, all in its own user folder: settings.json, history.json and window.json (where the
+// window was; kept apart from the settings, which belong to the person and not to one computer's screens).
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -30,11 +31,14 @@ const sums = (list) => (Array.isArray(list) ? list.filter((s) => typeof s === 's
 function store(folder) {
   const settingsFile = path.join(folder, 'settings.json');
   const historyFile = path.join(folder, 'history.json');
+  const windowFile = path.join(folder, 'window.json');
   return {
     settings: () => read(settingsFile),
     history: () => sums(read(historyFile).sums),                       // newest first
     saveSettings: (settings) => write(settingsFile, { ...settings }),
     saveHistory: (list) => write(historyFile, { version: 1, sums: sums(list) }),
+    window: () => read(windowFile),
+    saveWindow: (state) => write(windowFile, state),
   };
 }
 

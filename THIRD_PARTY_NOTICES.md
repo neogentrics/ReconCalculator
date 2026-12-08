@@ -24,6 +24,10 @@ Recon Calculator is proprietary (see [LICENSE](LICENSE)). It includes open-sourc
 
 Checked on 8 December 2026 by opening the built installer, its uninstaller and the portable file, and reading each author's own page or download. The nsis7z, StdUtils, UAC and WinShell files are byte for byte the ones their authors offer; our `elevate.exe` is not the same build as the one now on its author's repository. electron-builder's download also holds nsProcess and SpiderBanner, which are not in our files. System, nsDialogs and nsExec are part of NSIS itself.
 
+## In the Mac and Linux packages
+
+The `.dmg`, `.deb` and `.tar.gz` hold the app, Electron and fraction.js as listed above, and no other library. There is no AppImage: the one electron-builder makes carries `libindicator`, which is GPL-3 (read from Ubuntu's `libindicator3-7` copyright file), and other system libraries. The `.deb` names the libraries it needs and the system supplies them.
+
 ## Used to test and build, not shipped in the app
 
 | Component | Licence | Used for |

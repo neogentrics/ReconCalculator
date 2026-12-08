@@ -252,6 +252,81 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     assert.ok(bar < 60, `the bar is ${bar} high`);
   });
 
+  await step('a decimal comma changes how numbers are typed, shown and copied, not what saved sums mean', async () => {
+    await win.click('#history-clear');
+    await clear();
+    await type('1.5+1');
+    await enter();
+    await clear();
+    await type('2500/2');
+    await enter();
+    await prefs(async () => {
+      await win.selectOption('#decimal', 'comma');
+      await win.selectOption('#thousands', 'mark');
+    });
+    assert.equal(await answer(), '1.250', 'the answer on screen is rewritten');
+    assert.deepEqual(await history(), ['2500/2 | = 1.250', '1,5+1 | = 2,5']);
+    await press('Clear', '0', 'Comma', '1', 'Plus', '0', 'Comma', '2', 'Equals');
+    assert.equal(await answer(), '0,3');
+    await clear();
+    await type('1.500*2');
+    await enter();
+    assert.equal(await answer(), '3.000');
+    await win.click('#copy-sum');
+    assert.equal(await clipboard(), '1.500*2 = 3.000');
+    await clear();
+    await type('1.5');
+    await enter();
+    assert.match(await answer(), /Points can only group thousands/);
+    await clear();
+    await type('1');
+    await win.keyboard.press('Shift+NumpadDecimal');     // Shift gives Playwright's pad its Num Lock-on key
+    await type('5');
+    assert.equal(await sum(), '1,5', 'the number pad gives the chosen mark');
+    const saved = JSON.parse(fs.readFileSync(path.join(profile, 'history.json'), 'utf8')).sums;
+    assert.deepEqual(saved.slice(0, 2), ['1,500*2', '0.1 + 0.2'], 'history is saved with a point whatever is chosen');
+    await app.close();
+    await launch();
+    assert.equal((await history())[0], '1.500*2 | = 3.000');
+    await prefs(async () => {
+      await win.selectOption('#decimal', 'point');
+      await win.selectOption('#thousands', 'none');
+    });
+    assert.equal((await history())[0], '1500*2 | = 3000');
+  });
+
+  await step('settings can be exported to a file and imported from one', async () => {
+    const file = path.join(profile, 'moved.json');
+    const answerDialogs = (to) => app.evaluate(({ dialog }, name) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: name });
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [name] });
+    }, to);
+    const said = (id, text) => win.waitForFunction(([el, t]) => document.getElementById(el).textContent === t, [id, text]);
+    await prefs(async () => {
+      await win.selectOption('#digits', '4');
+      await win.selectOption('#look', 'metallic');
+    });
+    await answerDialogs(file);
+    await menu('settings-export');
+    await said('said', 'Settings exported.');
+    const exported = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual([exported.settings.digits, exported.settings.look, 'sums' in exported.settings], [4, 'metallic', false]);
+    fs.writeFileSync(file, JSON.stringify({ ...exported, settings: { ...exported.settings, digits: 6, decimal: 'comma', look: 'velvet' } }));
+    await prefs(async () => {
+      await win.click('#settings-import');
+      await said('prefs-said', 'Settings imported.');
+      assert.deepEqual([await win.inputValue('#digits'), await win.inputValue('#decimal'), await win.inputValue('#look')], ['6', 'comma', 'metallic'], 'a value nobody knows is left as it was');
+    });
+    fs.writeFileSync(file, 'not settings');
+    await menu('settings-import');
+    await said('said', 'That file isn’t Recon Calculator settings.');
+    await prefs(async () => {
+      assert.equal(await win.inputValue('#digits'), '6');
+      await win.selectOption('#decimal', 'point');
+      await win.selectOption('#digits', '10');
+    });
+  });
+
   await step('Help opens at its top, every time', async () => {
     await win.setViewportSize({ width: 760, height: 560 });
     for (let i = 0; i < 2; i += 1) {
@@ -284,12 +359,39 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await win.fill('#sum', '1/7');
     await win.press('#sum', 'Enter');
     assert.deepEqual(await win.$eval('.keys', (keys) => keys.scrollHeight - keys.clientHeight), 0, 'no key is scrolled out of sight');
+    await win.evaluate(() => document.getElementById('prefs').showModal());
+    assert.equal(await win.$eval('#prefs', (d) => d.scrollWidth - d.clientWidth), 0, 'Preferences fits the narrowest window');
+    await win.evaluate(() => document.getElementById('prefs').close());
     await win.setViewportSize({ width: 360, height: 600 });
     await win.click('#history-toggle');
     assert.ok(await win.isVisible('#history-list') || await win.isVisible('#history-note'));
     assert.ok(!(await win.isVisible('.keys')));
     await win.click('#history-toggle');
     assert.ok(await win.isVisible('.keys'));
+  });
+
+  await step('the window comes back where it was, and onto a screen when that place is gone', async () => {
+    const bounds = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+    const near = (got, want, what) => {
+      for (const side of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(got[side] - want[side]) <= 2, `${what}: ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
+    };
+    const area = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea);
+    await app.evaluate(({ BrowserWindow }, to) => BrowserWindow.getAllWindows()[0].setBounds(to), { x: area.x + 60, y: area.y + 40, width: 600, height: 600 });
+    await win.waitForTimeout(300);
+    const moved = await bounds();
+    // Twice, so that a window that creeps a little at every start is caught.
+    for (let start = 1; start <= 2; start += 1) {
+      await app.close();
+      await launch();
+      near(await bounds(), moved, `start ${start}`);
+    }
+    await app.close();
+    const file = path.join(profile, 'window.json');
+    const away = { bounds: { x: 40000, y: 300, width: 600, height: 600 }, display: { id: -5, bounds: { x: 39000, y: 0, width: 1920, height: 1080 } }, maximized: false };
+    fs.writeFileSync(file, JSON.stringify(away));
+    await launch();
+    const back = await bounds();
+    assert.ok(back.x >= area.x && back.x + back.width <= area.x + area.width && back.y >= area.y, `on the screen: ${JSON.stringify(back)}`);
   });
 
   await step('nothing gets out: a server on this computer hears nothing', async () => {
