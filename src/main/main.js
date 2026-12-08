@@ -1,14 +1,15 @@
 'use strict';
-// Recon Calculator: the window, and the two files it keeps. The rules this file keeps from the first day:
+// Recon Calculator: the window, and the files it keeps. The rules this file keeps from the first day:
 //  - the page is a local file and cannot reach the network (every web request is refused below);
 //  - no page script can use Node, and the window cannot open another window or go to another page.
 // When currency rates arrive (a later version, off until the person turns them on), the one address they come from is
 // allowed here, by name, and nowhere else. docs/design-note.md has the reasons.
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, screen, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { menuTemplate } = require('./menu');
 const { store } = require('./store');
+const { place, MIN } = require('./window-state');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
 const SMOKE = process.argv.includes('--smoke') || Boolean(process.env.RCALC_SMOKE);
@@ -40,6 +41,25 @@ function menu(settings) {
   })));
 }
 
+/** Write down where the window is, a moment after it moves and again as it closes. */
+function remember(win, files) {
+  let timer;
+  const save = () => {
+    clearTimeout(timer);
+    if (win.isDestroyed() || win.isMinimized()) return;
+    const bounds = win.getNormalBounds();                     // the size to go back to, also when maximised
+    const { id, bounds: monitor } = screen.getDisplayMatching(bounds);
+    try {
+      files.saveWindow({ bounds, display: { id, bounds: monitor }, maximized: win.isMaximized() });
+    } catch (err) {
+      console.error(`rcalc: the window's place could not be saved: ${err.message}`);
+    }
+  };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(save, 500); };
+  for (const change of ['resize', 'move', 'maximize', 'unmaximize']) win.on(change, soon);
+  win.on('close', save);
+}
+
 function open() {
   const files = store(app.getPath('userData'));
   // Only the app's own files load. Anything else (http, https, ws, a remote font) is cancelled.
@@ -56,14 +76,18 @@ function open() {
   ipcMain.handle('save-history', (event, sums) => files.saveHistory(sums));
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
 
+  const { maximized, ...bounds } = place(files.window(), screen.getAllDisplays(), screen.getPrimaryDisplay());
   const win = new BrowserWindow({
-    width: 820,
-    height: 700,
-    minWidth: 340,
-    minHeight: 560,
+    ...bounds,
+    minWidth: MIN.width,
+    minHeight: MIN.height,
     title: 'Recon Calculator',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
+  // Asked a second time: on Windows, a window made on a monitor with another scale can come out the wrong size.
+  if (bounds.x !== undefined) win.setBounds(bounds);
+  if (maximized) win.maximize();
+  if (!SMOKE) remember(win, files);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
