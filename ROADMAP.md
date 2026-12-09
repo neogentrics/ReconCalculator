@@ -173,6 +173,8 @@ The alpha, on all three systems and ready for anyone.
 | Phone | A phone version of a calculator is easy to use and easy to build, since it has no files to sync. It would follow the way the Reader's phone plan goes (a Capacitor app sharing this app's web code), so wait until that plan is decided. |
 | Programmer mode | Hex, binary, octal, bit operations. |
 | Statistics | Mean, spread, regression from a pasted list. |
+| Link every Recon app on first launch | 🙋 The owner's idea (9 December 2026), for every app, built once in recon-core. The app asks once, "Link all of them?", and each app then asks for its own Link click, so one "yes" never links everything silently. Plan only: nothing is built until the owner says. |
+| "Open in Recon Media Player / Photos" | 🙋 The owner's idea (9 December 2026). Shown only when that app is installed; otherwise a file opens in the system's usual program. Only a shortcut, so this app stays standalone. Waits for Media Player and Photos to reach 1.0. Plan only. |
 | Work with the other apps | Hand a result to RT Author Desk (for example the quarterly tax figure) through App Link. Only if the owner asks, and never required. |
 | Other languages | The app's words in the suite's other languages, once the suite has a shared way to do it. |
 | Add-ons from outside | Not for now: add-on code would run with the app's access. |
