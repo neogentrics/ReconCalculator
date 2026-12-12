@@ -197,7 +197,16 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   async function readable(groups) {
     const failures = await measure(groups);
-    for (const [name, count] of Object.entries(failures.counts)) assert.ok(count > 0, `nothing matched for "${name}" (${groups[name]}): the test would be looking at nothing`);
+    for (const [name, count] of Object.entries(failures.counts)) {
+      if (count > 0) continue;
+      // Say where the first one is and how big the window is: a box the window is too small for looks just like a missing one.
+      const where = await win.evaluate((q) => {
+        const el = document.querySelector(q);
+        const r = el?.getBoundingClientRect();
+        return `window ${innerWidth}x${innerHeight}; first match ${r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : 'none'}`;
+      }, groups[name]);
+      assert.fail(`nothing matched for "${name}" (${groups[name]}): the test would be looking at nothing (${where})`);
+    }
     return [...failures];
   }
 
