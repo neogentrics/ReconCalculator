@@ -10,6 +10,7 @@
 - Changed: the CI workflow's actions are pinned to full commit ids.
 - Added: screen readers are told each keypad key, and the sum and its answer in words. History entries are read the same way.
 - Added: large text, in Preferences or the View menu.
+- Changed: the third-party notices now give the licence of each Windows installer part, read from its author, and include the LGPL text.
 
 ### 0.1.0-alpha.3 (7 December 2026, test build)
 
