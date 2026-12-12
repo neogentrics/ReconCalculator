@@ -62,6 +62,7 @@ function menuTemplate({ send, about, themes, settings, version, mac = false }) {
       label: '&Help',
       submenu: [
         item('help', 'Help Center', 'F1'),
+        item('update-now', 'Check for Updates…'),
         ...(mac ? [] : [{ type: 'separator' }, aboutItem]),
       ],
     },

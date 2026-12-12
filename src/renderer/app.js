@@ -57,6 +57,8 @@ function clean(raw, current, list) {
     keepHistory: flag(raw.keepHistory, current.keepHistory),
     historyOpen: flag(raw.historyOpen, current.historyOpen),
     largeText: flag(raw.largeText, current.largeText),
+    // Not in the settings file (src/main/settings-file.js): the answer belongs to this computer. Missing means not asked yet.
+    updateCheck: flag(raw.updateCheck, current.updateCheck),
   };
 }
 
@@ -384,10 +386,59 @@ const drawTextSize = () => { document.documentElement.dataset.text = settings.la
 function apply(list) {
   for (const name of ['theme', 'look', 'digits', 'decimal', 'thousands']) $(name).value = String(settings[name]);
   $('large-text').checked = settings.largeText;
+  $('update-check').checked = settings.updateCheck === true;
   drawTextSize();
   applyLook(list);
   restyle();
   showHistory(settings.historyOpen && !narrow.matches);
+}
+
+// ---- Updates: the app only asks whether a newer version exists, and only after the person said yes
+
+let notice;          // the shared update card
+let known = '';      // the newer version the last check found, if any
+
+/** The Help dialog says it too, so the dot on the Help button leads somewhere. */
+function drawUpdateLine() {
+  $('help-update').hidden = !known;
+  $('help-update-text').textContent = known ? `Version ${known} is available.` : '';
+}
+
+/** Ask whether a newer version is out. `asked` is a person choosing Check now or Check for Updates: it is then said aloud. */
+async function checkUpdates(asked) {
+  let got;
+  try { got = await window.calc.checkUpdate(asked); } catch { got = { state: 'failed' }; }
+  if (got.state === 'available') {
+    known = got.version;
+    notice.update(got);
+    if (asked) tell(`Version ${got.version} is available.`);
+  } else if (got.state === 'current') {
+    known = '';
+    notice.update({ state: 'idle' });
+    if (asked) tell('This is the newest version.');
+  } else if (asked) {
+    tell('Could not look for new versions just now. Nothing was changed. Try again later.');
+  }
+  drawUpdateLine();
+}
+
+const openDownloadPage = () => window.calc.openDownloadPage(known).then((opened) => { if (!opened) tell('The download page could not be opened.'); }, () => tell('The download page could not be opened.'));
+
+/** The first-time question. Yes and No are saved and not asked again; Ask me next time is not saved. */
+function askAboutUpdates() {
+  const answer = (value) => {
+    $('update-ask').close();
+    input.focus();
+    if (value === null) return;
+    settings.updateCheck = value;
+    $('update-check').checked = value;
+    // Saved first: the app reads the setting from its file when the page asks for the check.
+    saveSettings().then(() => { if (value) checkUpdates(false); });
+  };
+  $('update-yes').addEventListener('click', () => answer(true));
+  $('update-no').addEventListener('click', () => answer(false));
+  $('update-later').addEventListener('click', () => answer(null));
+  show('update-ask');
 }
 
 // ---- Dialogs and the menu bar
@@ -409,6 +460,7 @@ function onMenu(command, value) {
   else if (command === 'help') show('help');
   else if (command === 'history') $('history-toggle').click();
   else if (command === 'large-text') $('large-text').click();
+  else if (command === 'update-now') checkUpdates(true);
   else if (['history-clear', 'copy-answer', 'copy-sum', 'settings-import', 'settings-export'].includes(command)) $(command).click();
 }
 
@@ -491,8 +543,20 @@ async function start() {
   window.calc.onMenu(onMenu);
   $('help-close').addEventListener('click', () => $('help').close());
 
+  // Updates. The card is the shared one; it says "available" (this app does not install anything) and its button opens the
+  // download page. The dot, while the person has said Later, is on the Help button.
+  notice = window.RTUpdate.createUpdateNotice({ onDownload: openDownloadPage, dotTarget: '#help-open' });
+  $('help-update-open').addEventListener('click', openDownloadPage);
+  $('update-check').addEventListener('change', () => {
+    settings.updateCheck = $('update-check').checked;
+    saveSettings().then(() => { if (settings.updateCheck) checkUpdates(false); });
+  });
+  $('update-now').addEventListener('click', () => checkUpdates(true));
+
   input.focus();
   document.documentElement.dataset.ready = '1';
+  if (settings.updateCheck === undefined) askAboutUpdates();
+  else if (settings.updateCheck) checkUpdates(false);
 }
 
 start().catch((err) => { document.body.textContent = `Recon Calculator could not start: ${err.message}`; });

@@ -73,6 +73,8 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
 (async () => {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-looks-'));
+  // These tests are about the calculator: the update question has been answered (No). test/update.e2e.cjs asks it.
+  fs.writeFileSync(path.join(profile, 'settings.json'), '{"updateCheck": false}\n');
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ executablePath: require('electron'), args: [root, `--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env });
@@ -232,6 +234,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   await step('every control has a name', async () => {
     const unnamed = await win.evaluate(() => [...document.querySelectorAll('button, input, select, textarea')]
+      .filter((e) => !e.closest('[hidden]'))       // the update card is built empty and hidden until there is news (test/update.e2e.cjs checks its names)
       .filter((e) => !(e.getAttribute('aria-label') || [...(e.labels || [])].map((l) => l.textContent).join('') || (e.tagName === 'BUTTON' && e.textContent) || '').trim())
       .map((e) => e.outerHTML.slice(0, 80)));
     assert.deepEqual(unnamed, []);

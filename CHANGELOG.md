@@ -10,6 +10,7 @@
 - Changed: the CI workflow's actions are pinned to full commit ids.
 - Added: screen readers are told each keypad key, and the sum and its answer in words. History entries are read the same way.
 - Added: large text, in Preferences or the View menu.
+- Added: an update check. The first time, the app asks whether it may look for a newer version; the answer is kept and can be changed in Preferences (Check for new versions). When it is on, each start sends one request to GitHub for the list of released versions, and nothing else: nothing about you, your sums or your settings, and nothing is downloaded or installed. A newer version shows the shared update card (Later leaves a dot on Help), and its button opens that version's download page. Help ▸ Check for Updates… and Preferences ▸ Check now ask once, whatever the switch says. The answer is not part of exported settings. (This is a release-page item: the page for the release that includes it must say that this feature goes online and that it is off until you say yes.)
 
 ### 0.1.0-alpha.3 (7 December 2026, test build)
 
