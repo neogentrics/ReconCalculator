@@ -56,6 +56,7 @@ function clean(raw, current, list) {
     thousands: one(raw.thousands, THOUSANDS, current.thousands),
     keepHistory: flag(raw.keepHistory, current.keepHistory),
     historyOpen: flag(raw.historyOpen, current.historyOpen),
+    largeText: flag(raw.largeText, current.largeText),
   };
 }
 
@@ -68,6 +69,25 @@ function say(text) {
   clearTimeout(saidTimer);
   $('said').textContent = text;
   saidTimer = setTimeout(() => { $('said').textContent = ''; }, 4000);
+}
+
+// ---- What a screen reader is told
+
+let speakTimer;
+/** Emptied first, so that the same words said twice are heard twice. */
+function announce(text) {
+  clearTimeout(speakTimer);
+  $('spoken').textContent = '';
+  speakTimer = setTimeout(() => { $('spoken').textContent = text; }, 50);
+}
+
+const inWords = (text) => Speech.spoken(text, how.decimal);
+const valueInWords = (f) => (f.text.length > 100 ? `a number of ${f.text.length} characters` : inWords(f.text));
+
+/** "1 divided by 4 equals 0.25" */
+function sentence(sum, value) {
+  const f = shown(value);
+  return `${sum.length > 200 ? 'The answer' : inWords(sum)} ${f.exact ? 'equals' : 'is about'} ${valueInWords(f)}`;
 }
 
 // ---- How numbers are written
@@ -142,6 +162,7 @@ function work() {
     forget();
     $('answer').className = 'error';
     $('answer').textContent = got.error;
+    announce(got.error);
     return false;
   }
   result = got.value;
@@ -153,6 +174,7 @@ function work() {
 function equals() {
   if (!work()) return;
   fresh = true;
+  announce(sentence(worked, result));
   const kept = Calc.restyle(worked, how, Calc.CANONICAL);      // saved one way, whatever is chosen
   if (settings.keepHistory && sums[0] !== kept) {
     sums = [kept, ...sums].slice(0, MAX_SUMS);
@@ -185,15 +207,18 @@ function backspace() {
   const to = input.selectionEnd;
   if (from === to) {
     const sign = /( of | [+−×÷] |.)$/s.exec(input.value.slice(0, from));
-    if (!sign) return;
+    if (!sign) { announce('Nothing to delete'); return; }
     from -= sign[1].length;
   }
+  const gone = input.value.slice(from, to);
+  announce(`Deleted ${inWords(gone)}${gone === input.value ? '. The sum is empty' : ''}`);
   setSum(input.value.slice(0, from) + input.value.slice(to), from);
 }
 
 function plusMinus() {
   if (fresh) setSum(Calc.literal(result, how));
   setSum(Calc.toggleSign(input.value, how));
+  announce(`Sum: ${inWords(input.value)}`);
 }
 
 function drawMemory() {
@@ -207,17 +232,23 @@ function addToMemory(sign) {
   memory = memory ? memory.add(value) : value;
   drawMemory();
   fresh = true;
+  const f = shown(memory);
+  announce(`Memory is ${f.exact ? '' : 'about '}${valueInWords(f)}`);
 }
 
 const ACTIONS = {
-  clear: () => setSum(''),
+  clear: () => { setSum(''); announce('Cleared'); },
   back: backspace,
   sign: plusMinus,
   equals,
   'm-add': () => addToMemory(1),
   'm-sub': () => addToMemory(-1),
-  mr: () => { if (memory) insert(Calc.literal(memory, how)); },
-  mc: () => { memory = null; drawMemory(); },
+  mr: () => {
+    if (!memory) { announce('Memory is empty'); return; }
+    insert(Calc.literal(memory, how));
+    announce(`Memory recalled. Sum: ${inWords(input.value)}`);
+  },
+  mc: () => { memory = null; drawMemory(); announce('Memory cleared'); },
 };
 
 // ---- Copy: what was shown, to the last digit
@@ -255,9 +286,11 @@ function drawHistory() {
       span.textContent = text;
       button.append(span);
     }
+    const got = Calc.evaluate(sum, Calc.CANONICAL);
+    if (got.ok) button.setAttribute('aria-label', sentence(written, got.value));
     button.addEventListener('click', () => {
       setSum(written);
-      work();
+      if (work()) announce(sentence(written, result));
       fresh = true;
       if (narrow.matches) showHistory(false);
       input.focus();
@@ -345,9 +378,13 @@ async function importSettings(list) {
   }
 }
 
+const drawTextSize = () => { document.documentElement.dataset.text = settings.largeText ? 'large' : 'normal'; };
+
 /** Put every choice on screen. */
 function apply(list) {
   for (const name of ['theme', 'look', 'digits', 'decimal', 'thousands']) $(name).value = String(settings[name]);
+  $('large-text').checked = settings.largeText;
+  drawTextSize();
   applyLook(list);
   restyle();
   showHistory(settings.historyOpen && !narrow.matches);
@@ -371,6 +408,7 @@ function onMenu(command, value) {
   } else if (command === 'preferences') show('prefs');
   else if (command === 'help') show('help');
   else if (command === 'history') $('history-toggle').click();
+  else if (command === 'large-text') $('large-text').click();
   else if (['history-clear', 'copy-answer', 'copy-sum', 'settings-import', 'settings-export'].includes(command)) $(command).click();
 }
 
@@ -393,7 +431,7 @@ async function start() {
 
   const was = saved.settings;
   const first = {      // a theme name nobody knows falls back to the default; no name at all means Auto
-    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true,
+    theme: was.theme ? DEFAULT_THEME : 'auto', look: 'solid', digits: 10, decimal: 'point', thousands: 'none', keepHistory: true, historyOpen: true, largeText: false,
   };
   settings = clean(was, first, list);
   sums = saved.history;
@@ -404,6 +442,7 @@ async function start() {
   for (const name of ['decimal', 'thousands']) {
     $(name).addEventListener('change', () => { settings[name] = $(name).value; saveSettings(); restyle(); });
   }
+  $('large-text').addEventListener('change', () => { settings.largeText = $('large-text').checked; saveSettings(); drawTextSize(); });
   $('settings-export').addEventListener('click', exportSettings);
   $('settings-import').addEventListener('click', () => importSettings(list));
 
@@ -421,7 +460,11 @@ async function start() {
   // The mouse leaves the caret where it is; Tab still reaches every key.
   document.querySelector('.keys').addEventListener('mousedown', (event) => event.preventDefault());
   for (const key of document.querySelectorAll('.key')) {
-    key.addEventListener('click', () => (key.dataset.act ? ACTIONS[key.dataset.act]() : insert(key.dataset.insert)));
+    key.addEventListener('click', () => {
+      if (key.dataset.act) { ACTIONS[key.dataset.act](); return; }
+      insert(key.dataset.insert);
+      announce(inWords(key.dataset.insert));
+    });
   }
   // Typing or pasting straight after = starts again, or carries on from the answer.
   input.addEventListener('beforeinput', (event) => {

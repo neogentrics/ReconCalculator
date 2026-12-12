@@ -23,6 +23,8 @@ This plan was written on 1 December 2026. The reasons for the main choices are i
 
 **Every release must:** install on a clean computer with nothing else set up, keep your history when it updates, pass its automated tests on Windows, Mac and Linux, pass the contrast and button-name checks in every theme and every look, work from the keyboard alone, never send anything over the internet unless that release's own page says which feature does and the person turned it on, and ship with an up-to-date `THIRD_PARTY_NOTICES.md`.
 
+**Next update: recon-theme v0.5.0** 🙋 (owner's rule, 8 December 2026). The very next release takes it, and none goes out without it: link `theme/buttons.css` after the app's own styles and the looks, check this app's own button class names against it, and offer Crystal, the fourth look, wherever the looks are listed. Planned, not started. Details are under "Theme v0.5.0" in `docs/app-suite.md` in rt-markdown-reader.
+
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-hard-parts) | Prove the hard parts | Two of five done: exact arithmetic, the shared look |
@@ -171,6 +173,8 @@ The alpha, on all three systems and ready for anyone.
 | Phone | A phone version of a calculator is easy to use and easy to build, since it has no files to sync. It would follow the way the Reader's phone plan goes (a Capacitor app sharing this app's web code), so wait until that plan is decided. |
 | Programmer mode | Hex, binary, octal, bit operations. |
 | Statistics | Mean, spread, regression from a pasted list. |
+| Link every Recon app on first launch | 🙋 The owner's idea (9 December 2026), for every app, built once in recon-core. The app asks once, "Link all of them?", and each app then asks for its own Link click, so one "yes" never links everything silently. Plan only: nothing is built until the owner says. |
+| "Open in Recon Media Player / Photos" | 🙋 The owner's idea (9 December 2026). Shown only when that app is installed; otherwise a file opens in the system's usual program. Only a shortcut, so this app stays standalone. Waits for Media Player and Photos to reach 1.0. Plan only. |
 | Work with the other apps | Hand a result to RT Author Desk (for example the quarterly tax figure) through App Link. Only if the owner asks, and never required. |
 | Other languages | The app's words in the suite's other languages, once the suite has a shared way to do it. |
 | Add-ons from outside | Not for now: add-on code would run with the app's access. |
