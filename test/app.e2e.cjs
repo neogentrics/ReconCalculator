@@ -427,6 +427,23 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     assert.equal(await win.getAttribute('html', 'data-text'), 'normal');
   });
 
+  await step('Crystal is a look, buttons stand apart from what is behind them, and buttons.css loads after everything else', async () => {
+    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(-3)), ['metallic.css', 'crystal.css', 'buttons.css']);
+    assert.ok(await win.$eval('head', (head) => head.querySelector('link[href$="style.css"]').compareDocumentPosition(head.querySelector('link[href$="buttons.css"]')) & Node.DOCUMENT_POSITION_FOLLOWING), 'after our own styles');
+    assert.deepEqual(await win.$$eval('#look option', (options) => options.map((o) => o.value)), ['solid', 'metallic', 'glass', 'crystal']);
+    const apart = () => win.evaluate(() => {
+      const paint = (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor;
+      return [paint('.key[data-insert="7"]'), paint('.keypad')];
+    });
+    for (const look of ['solid', 'crystal']) {
+      await menu(`look:${look}`);
+      await win.waitForFunction((l) => document.documentElement.dataset.surface === l && document.getElementById('look').value === l, look);
+      const [key, behind] = await apart();
+      assert.notEqual(key, behind, `a key has a colour of its own in ${look}`);
+    }
+    await menu('look:solid');
+  });
+
   await step('Help opens at its top, every time', async () => {
     await win.setViewportSize({ width: 760, height: 560 });
     for (let i = 0; i < 2; i += 1) {

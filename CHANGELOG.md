@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added: the Crystal look (cut and bright), beside Solid, Metallic and Glass, in Preferences and the View menu. From recon-theme 0.5.0.
+- Changed: buttons, the keys included, take a colour from across the wheel from the theme's own, so they stand apart from what is behind them in every theme and look (recon-theme 0.5.0). The `=` key keeps the theme's main colour.
+- Changed: Clear history is a standard button like the others. In Glass a dialog keeps more of its own colour, so that the notes in Help stay readable over the coloured keys.
 - Added: the window opens at the size, place and monitor it was last on, and on the main screen if that monitor is gone.
 - Added: a decimal comma and a thousands separator (none, the other mark, or a space), in Preferences. History is saved the same way whatever you choose, so old sums keep their meaning.
 - Added: export and import settings as a file, from the File menu or Preferences.

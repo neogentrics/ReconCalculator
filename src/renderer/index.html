@@ -9,6 +9,9 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shared/theme/glass.css">
 <link rel="stylesheet" href="shared/theme/metallic.css">
+<link rel="stylesheet" href="shared/theme/crystal.css">
+<!-- buttons.css comes last of all: after our own styles and after every look (recon-theme docs/adopting.md) -->
+<link rel="stylesheet" href="shared/theme/buttons.css">
 </head>
 <body>
 <header class="toolbar">
@@ -66,7 +69,7 @@
   <aside class="sidebar history" id="history" aria-labelledby="history-title">
     <h2 id="history-title">History</h2>
     <label class="keep"><input type="checkbox" id="history-keep" checked> Keep history</label>
-    <button type="button" class="plain-btn" id="history-clear">Clear history</button>
+    <button type="button" class="tb-btn" id="history-clear">Clear history</button>
     <p id="history-note" class="note-line">No sums yet.</p>
     <ul id="history-list"></ul>
   </aside>
@@ -80,6 +83,7 @@
       <option value="solid">Solid</option>
       <option value="metallic">Metallic</option>
       <option value="glass">Glass</option>
+      <option value="crystal">Crystal</option>
     </select>
     <label for="digits">Digits shown</label> <select id="digits"></select>
     <label for="decimal">Decimal mark</label>
