@@ -108,6 +108,8 @@ dialog h2 { margin: 0 0 8px; font-size: 1.15em; }
 dialog h2:focus { outline: none; }
 dialog h3 { margin: 12px 0 4px; font-size: 1em; }
 .fields { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+/* A select never grows past its column: on a Mac its own width is larger, and it stuck out of the dialog by a few pixels. */
+.fields select { min-width: 0; max-width: 100%; }
 @media (max-width: 439px) { .fields { grid-template-columns: minmax(0, 1fr); gap: 4px; } .fields select { width: 100%; margin-bottom: 6px; } }
 dialog .actions { margin: 0 0 6px; }
 #prefs-said:empty { display: none; }
