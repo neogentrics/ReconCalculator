@@ -77,11 +77,11 @@ A calculator that is sometimes wrong is worse than none. So:
 
 ## 4. The shared look
 
-Taken from `neogentrics/recon-theme` at **v0.4.0** (26 themes, three finishes) with the suite's method, so nothing is copied by hand:
+Taken from `neogentrics/recon-theme` at **v0.5.0** (26 themes, four finishes: Solid, Metallic, Glass and Crystal) with the suite's method, so nothing is copied by hand:
 
-- `node scripts/theme-sync.mjs v0.4.0` copies the files into `src/renderer/shared/theme/` and writes `theme.lock` (the tag, the commit and a hash of every file). `scripts/shared-sync.mjs` is the same code RT Audio Studio and the Reader use, with their recon-core settings removed.
+- `node scripts/theme-sync.mjs v0.5.0` copies the files into `src/renderer/shared/theme/` and writes `theme.lock` (the tag, the commit and a hash of every file). `scripts/shared-sync.mjs` is the same code RT Audio Studio and the Reader use, with their recon-core settings removed.
 - `test/theme.test.cjs` recomputes the hashes offline and fails if a copied file was edited, removed or added to. Fix a look in recon-theme, tag it, and run the sync again.
-- **The picker is drawn from `themes.json`; no theme id is written in the app** (a test fails if one is). *Auto* is the app's own first choice and follows the system (a light or a dark theme from the list). The Solid, Metallic and Glass finishes are a second choice; High Contrast takes no finish.
+- **The picker is drawn from `themes.json`; no theme id is written in the app** (a test fails if one is). *Auto* is the app's own first choice and follows the system (a light or a dark theme from the list). The Solid, Metallic, Glass and Crystal finishes are a second choice; High Contrast takes no finish.
 - **The saved-name move runs once, with a marker** (`themeNamesMoved: 4`), as `docs/adopting.md` in recon-theme asks. A new app has nothing to move, but it saves the marker on first start, so a later release never switches a person back.
 - **Contrast with margin.** Step zero brings in recon-theme's contrast tests for this app's own screens and wants **4.7:1 or more**, on Windows, Mac and Linux (`LOOKS_MARGIN=0.2`), over every theme and look. Anything unreadable is reported to the theme repo; the copy is never edited here.
 - Text on a button uses `var(--on-accent)`, never white.
@@ -123,7 +123,8 @@ It **is**: the repository, the policy files, the theme taken in at v0.4.0 with i
 **It works with the margin.** `npm run test:looks` opens the app and measures its own screens (toolbar, display, keypad, history, help, an error, a narrow window, buttons under the pointer) in all 26 themes, in Solid, Metallic and Glass (High Contrast stays flat): every text is 4.7:1 or more, large text included. The measuring is recon-theme's `test/looks/looks.e2e.cjs` at v0.4.0, with the app's screens in place of the reference page. It also checks that every control has a name. Nothing needed reporting to recon-theme. What did need changing here, and should be kept:
 
 - History and Help sit beside the title: at the bright right end of the toolbar their finished buttons fell to 4.37:1 (Sepia and Red, Metallic).
-- Clear history has no finish of its own (4.54:1 on Blue, Glass).
+- Clear history is a standard button again (from recon-theme 0.5.0 on, which gives every button a colour that stands apart; before that, a finished button there fell to 4.54:1 on Blue, Glass).
+- With recon-theme 0.5.0 the keys are coloured, and in Glass they show through a dialog: a dialog keeps more of its own colour there (`--g-pane`, in `style.css`), or the small notes at the end of Help fell under 4.7:1 on six themes. To be told to the theme repo.
 - In a narrow window the history takes the keypad's place instead of lying over it, since Glass is see-through.
 
 ### The alpha, and sending nothing

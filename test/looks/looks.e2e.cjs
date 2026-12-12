@@ -1,8 +1,8 @@
 'use strict';
-// Can this app's own screens be read? Every theme in the shared list, in Solid, Metallic and Glass: the toolbar, the
+// Can this app's own screens be read? Every theme in the shared list, in Solid, Metallic, Glass and Crystal: the toolbar, the
 // display, the keypad, the history list and the help. Text over a gradient can't be judged from the colours alone, so
 // this hides the text, takes a picture, and tests each control's real text colour against the worst pixel behind its
-// words. The measuring is recon-theme's (test/looks/looks.e2e.cjs at v0.4.0); what is measured is ours. Every text
+// words. The measuring is recon-theme's (test/looks/looks.e2e.cjs at v0.5.0); what is measured is ours. Every text
 // needs 4.7:1 or more (4.5 and a margin of 0.2), since fonts and layout move text on another system.
 // It also checks that every control has a name, and that High Contrast stays flat.
 //
@@ -19,7 +19,7 @@ const root = path.join(__dirname, '..', '..');
 const LIST = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/themes.json'), 'utf8')).themes;
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const THEMES = LIST.filter((t) => !ONLY || ONLY.includes(t.id));
-const SURFACES = ['solid', 'metallic', 'glass'];
+const SURFACES = ['solid', 'metallic', 'glass', 'crystal'];
 const MARGIN = process.env.LOOKS_MARGIN === undefined ? 0.2 : Number(process.env.LOOKS_MARGIN);
 const SHOTS = process.env.LOOKS_SHOTS;
 
@@ -88,7 +88,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   }
   const finish = (selector) => win.evaluate((q) => {
     const cs = getComputedStyle(document.querySelector(q));
-    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen')).trim() !== '';
+    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen') + cs.getPropertyValue('--c-facets')).trim() !== '';
   }, selector);
 
   async function measure(groups) {
@@ -238,7 +238,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   });
 
   await step('the finishes are on the bar and the panels, and High Contrast stays flat', async () => {
-    for (const surface of ['metallic', 'glass']) {
+    for (const surface of ['metallic', 'glass', 'crystal']) {
       await look(LIST.find((t) => !t.flat), surface);
       for (const part of ['.toolbar', '.keypad', '.history']) assert.ok(await finish(part), `${part} has the ${surface} finish`);
       for (const flat of LIST.filter((t) => t.flat)) {
