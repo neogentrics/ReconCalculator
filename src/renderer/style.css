@@ -79,7 +79,8 @@ select, input[type="text"] {
 .history { width: 250px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px; min-height: 0; background: var(--sidebar-fill); color: var(--text); border-left: 1px solid var(--chrome-border); }
 .history h2 { margin: 0; font-size: 1em; }
 .keep { display: flex; align-items: center; gap: 6px; }
-.keep input { accent-color: var(--accent); }
+.keep input, #large-text { accent-color: var(--accent); }
+#large-text { justify-self: start; width: 1.1em; height: 1.1em; margin: 0; }
 .note-line { margin: 0; color: var(--muted); font-size: .9em; line-height: 1.4; }
 #history-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 2px; }
 .history-item {
@@ -115,13 +116,24 @@ dt { font-family: var(--font-mono); font-size: .9em; }
 dd { margin: 0; color: var(--text-soft); }
 .hint { color: var(--muted); line-height: 1.45; }
 
+/* Large text: everything written in em grows with the one scale. What is sized from the window grows here too. */
+html[data-text="large"] { --font-scale: 1.35; }
+html[data-text="large"] #sum { font-size: clamp(1.25em, 4vh, 2em); }
+html[data-text="large"] #answer:not(.long, .error) { font-size: clamp(1.9em, 7vh, 3.2em); }
+html[data-text="large"] .key { font-size: clamp(1.3em, 9cqmin, 2.4em); }
+html[data-text="large"] .key.small { font-size: clamp(1.05em, 7cqmin, 1.9em); }
+html[data-text="large"] .history { width: 300px; }
+html[data-text="large"] dialog { width: min(580px, 94vw); }
+
 /* A narrow window: the history takes the calculator's place when asked for. (Not laid over it: Glass is see-through,
    and the keys behind would show through the sums.) */
 @media (max-width: 599px) {
   .toolbar h1 { display: none; }
   .toolbar { gap: 6px; padding: 6px 8px; }
   .app:has(> .history:not([hidden])) > .calc { display: none; }
-  .history { flex: 1; width: auto; border-left: 0; }
+  .history, html[data-text="large"] .history { flex: 1; width: auto; border-left: 0; }
+  dl { grid-template-columns: minmax(0, 1fr); }
+  dd { margin-bottom: 6px; }
 }
 
 /* A short window: the keys come first, so the display and the gaps give up their room. */
@@ -132,4 +144,10 @@ dd { margin: 0; color: var(--text-soft); }
   .detail { max-height: 1.4em; }
   .keypad { gap: 6px; padding: 6px; }
   .keys { gap: 4px; grid-auto-rows: minmax(26px, 1fr); }
+  /* With large text the answer and the keys still come first: the answer is a size that fits across a narrow window,
+     the empty lines under it give up their room, and the key labels fit their keys. */
+  html[data-text="large"] #answer:not(.long, .error) { font-size: 1.25em; }
+  html[data-text="large"] #answer { max-height: 2.8em; }
+  html[data-text="large"] .detail, html[data-text="large"] .status { min-height: 0; }
+  html[data-text="large"] .key { font-size: 1.25em; line-height: 1; }
 }
