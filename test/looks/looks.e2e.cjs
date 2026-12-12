@@ -73,6 +73,8 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
 (async () => {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-looks-'));
+  // These tests are about the calculator: the update question has been answered (No). test/update.e2e.cjs asks it.
+  fs.writeFileSync(path.join(profile, 'settings.json'), '{"updateCheck": false}\n');
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ executablePath: require('electron'), args: [root, `--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env });
@@ -195,7 +197,16 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   async function readable(groups) {
     const failures = await measure(groups);
-    for (const [name, count] of Object.entries(failures.counts)) assert.ok(count > 0, `nothing matched for "${name}" (${groups[name]}): the test would be looking at nothing`);
+    for (const [name, count] of Object.entries(failures.counts)) {
+      if (count > 0) continue;
+      // Say where the first one is and how big the window is: a box the window is too small for looks just like a missing one.
+      const where = await win.evaluate((q) => {
+        const el = document.querySelector(q);
+        const r = el?.getBoundingClientRect();
+        return `window ${innerWidth}x${innerHeight}; first match ${r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : 'none'}`;
+      }, groups[name]);
+      assert.fail(`nothing matched for "${name}" (${groups[name]}): the test would be looking at nothing (${where})`);
+    }
     return [...failures];
   }
 
@@ -232,6 +243,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   await step('every control has a name', async () => {
     const unnamed = await win.evaluate(() => [...document.querySelectorAll('button, input, select, textarea')]
+      .filter((e) => !e.closest('[hidden]'))       // the update card is built empty and hidden until there is news (test/update.e2e.cjs checks its names)
       .filter((e) => !(e.getAttribute('aria-label') || [...(e.labels || [])].map((l) => l.textContent).join('') || (e.tagName === 'BUTTON' && e.textContent) || '').trim())
       .map((e) => e.outerHTML.slice(0, 80)));
     assert.deepEqual(unnamed, []);

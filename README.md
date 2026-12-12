@@ -14,7 +14,7 @@
 
 <br>
 
-A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account.
+A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account. (The one exception is an update check: it asks you the first time, you can switch it off, and all it sends is a request for the list of released versions.)
 
 Recon Calculator is a **Recon**-branded extra app from the Recon Towers Dev Department. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
