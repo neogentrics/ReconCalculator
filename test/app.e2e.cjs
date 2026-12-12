@@ -327,6 +327,106 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     });
   });
 
+  await step('a screen reader is told the key, the sum and the answer in words', async () => {
+    const hears = async (text) => {
+      await win.waitForFunction((t) => document.getElementById('spoken').textContent === t, text, { timeout: 3000 })
+        .catch(async () => { assert.equal(await win.textContent('#spoken'), text); });
+    };
+    await press('Clear');
+    await hears('Cleared');
+    await press('5');
+    await hears('5');
+    await press('Divide');
+    await hears('divided by');
+    await press('Open bracket', '4', 'Close bracket', 'Equals');
+    await hears('5 divided by open bracket 4 close bracket equals 1.25');
+    await press('Plus or minus');
+    await hears('Sum: minus 1.25');
+    await press('Backspace');
+    await hears('Deleted 5');
+    await clear();
+    await type('1/3');
+    await enter();
+    await hears('1 divided by 3 is about 0.3333333333');
+    await press('Memory add');
+    await hears('Memory is about 0.3333333333');
+    await press('Memory clear');
+    await hears('Memory cleared');
+    await press('Clear', '1', 'Divide', '0', 'Equals');
+    await hears('You can’t divide by zero.');
+    assert.equal(await win.getAttribute('.history-item >> nth=0', 'aria-label'), '1 divided by 3 is about 0.3333333333');
+    assert.equal(await win.getAttribute('#answer', 'aria-live'), 'off', 'the answer is said once');
+  });
+
+  await step('a decimal comma is said as written, and large text goes with the exported settings', async () => {
+    const heard = (text) => win.waitForFunction((t) => document.getElementById('spoken').textContent === t, text, { timeout: 3000 })
+      .catch(async () => { assert.equal(await win.textContent('#spoken'), text); });
+    await prefs(async () => {
+      await win.selectOption('#decimal', 'comma');
+      await win.selectOption('#thousands', 'mark');
+    });
+    await press('Clear', 'Comma');
+    await heard('comma');
+    await clear();
+    await type('1.500,5*2');
+    await enter();
+    await heard('1500 comma 5 times 2 equals 3001');
+    assert.equal(await win.getAttribute('.history-item >> nth=0', 'aria-label'), '1500 comma 5 times 2 equals 3001');
+    await press('Clear', '1', 'Divide', '8', 'Equals');
+    await heard('1 divided by 8 equals 0 comma 125');
+    await win.click('.history-item >> nth=1');
+    await heard('1500 comma 5 times 2 equals 3001');
+
+    const file = path.join(profile, 'large.json');
+    await app.evaluate(({ dialog }, name) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: name });
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [name] });
+    }, file);
+    await menu('large-text');
+    await win.waitForSelector('html[data-text="large"]');
+    await menu('settings-export');
+    await win.waitForFunction(() => document.getElementById('said').textContent === 'Settings exported.');
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).settings.largeText, true);
+    await menu('large-text');
+    await win.waitForSelector('html[data-text="normal"]');
+    await menu('settings-import');
+    await win.waitForSelector('html[data-text="large"]');
+    assert.equal(await win.isChecked('#large-text'), true);
+    await menu('large-text');
+    await prefs(async () => {
+      await win.selectOption('#decimal', 'point');
+      await win.selectOption('#thousands', 'none');
+    });
+  });
+
+  await step('large text makes everything bigger, is remembered, and still fits the smallest window', async () => {
+    const sizes = () => win.evaluate(() => ['body', '.key[data-insert="7"]', '#sum', '.history-item'].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
+    await win.setViewportSize({ width: 760, height: 720 });
+    const before = await sizes();
+    await menu('large-text');
+    await win.waitForSelector('html[data-text="large"]');
+    (await sizes()).forEach((size, i) => assert.ok(size >= before[i] * 1.15, `${i}: ${before[i]} to ${size}`));
+    await app.close();
+    await launch();
+    assert.equal(await win.getAttribute('html', 'data-text'), 'large');
+    assert.equal(await win.isChecked('#large-text'), true);
+    await win.setViewportSize({ width: 340, height: 520 });
+    await win.evaluate(() => { document.getElementById('history').hidden = true; });
+    await win.fill('#sum', '1/7');
+    await win.press('#sum', 'Enter');
+    assert.equal(await win.$eval('.keys', (keys) => keys.scrollHeight - keys.clientHeight), 0, 'no key is scrolled out of sight');
+    assert.equal(await win.$eval('#answer', (a) => a.scrollHeight - a.clientHeight), 0, 'the whole of a rounded answer shows');
+    assert.equal(await win.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
+    for (const dialog of ['prefs', 'help']) {
+      await win.evaluate((id) => document.getElementById(id).showModal(), dialog);
+      assert.equal(await win.$eval(`#${dialog}`, (d) => d.scrollWidth - d.clientWidth), 0, `${dialog} fits across`);
+      await win.evaluate((id) => document.getElementById(id).close(), dialog);
+    }
+    await win.setViewportSize({ width: 760, height: 720 });
+    await prefs(() => win.uncheck('#large-text'));
+    assert.equal(await win.getAttribute('html', 'data-text'), 'normal');
+  });
+
   await step('Help opens at its top, every time', async () => {
     await win.setViewportSize({ width: 760, height: 560 });
     for (let i = 0; i < 2; i += 1) {
