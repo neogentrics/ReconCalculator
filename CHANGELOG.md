@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed: Preferences has sections (Appearance, Numbers, Settings file) with a list to choose from, is as tall as the section on show, and closes when you click outside it, like RT Markdown Reader's and RT Story Tracker's.
 - Added: the window opens at the size, place and monitor it was last on, and on the main screen if that monitor is gone.
 - Added: a decimal comma and a thousands separator (none, the other mark, or a space), in Preferences. History is saved the same way whatever you choose, so old sums keep their meaning.
 - Added: export and import settings as a file, from the File menu or Preferences.

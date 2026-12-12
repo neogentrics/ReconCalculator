@@ -71,36 +71,59 @@
     <ul id="history-list"></ul>
   </aside>
 </div>
-<dialog class="shortcuts" id="prefs" aria-labelledby="prefs-title">
-  <h2 id="prefs-title" tabindex="-1" autofocus>Preferences</h2>
-  <div class="fields">
-    <label for="theme">Theme</label> <select id="theme"></select>
-    <label for="look">Look</label>
-    <select id="look">
-      <option value="solid">Solid</option>
-      <option value="metallic">Metallic</option>
-      <option value="glass">Glass</option>
-    </select>
-    <label for="digits">Digits shown</label> <select id="digits"></select>
-    <label for="decimal">Decimal mark</label>
-    <select id="decimal">
-      <option value="point">Point (0.5)</option>
-      <option value="comma">Comma (0,5)</option>
-    </select>
-    <label for="thousands">Thousands separator</label>
-    <select id="thousands">
-      <option value="none">None (1000)</option>
-      <option value="mark">Comma (1,000)</option>
-      <option value="space">Space (1 000)</option>
-    </select>
-    <label for="large-text">Large text</label> <input type="checkbox" id="large-text">
+<dialog class="shortcuts prefs" id="prefs" aria-labelledby="prefs-title">
+  <div class="prefs-head"><h2 id="prefs-title">Preferences</h2></div>
+  <div class="prefs-body">
+    <div class="prefs-nav" id="prefs-nav" role="tablist" aria-label="Preferences sections" aria-orientation="vertical">
+      <button type="button" role="tab" id="prefs-tab-appearance" aria-controls="prefs-pane-appearance">Appearance</button>
+      <button type="button" role="tab" id="prefs-tab-numbers" aria-controls="prefs-pane-numbers">Numbers</button>
+      <button type="button" role="tab" id="prefs-tab-file" aria-controls="prefs-pane-file">Settings file</button>
+    </div>
+    <div class="prefs-panes" id="prefs-panes">
+      <section class="prefs-pane" id="prefs-pane-appearance" role="tabpanel" aria-labelledby="prefs-tab-appearance">
+        <h3>Appearance</h3>
+        <div class="fields">
+          <label for="theme">Theme</label> <select id="theme"></select>
+          <label for="look">Look</label>
+          <select id="look">
+            <option value="solid">Solid</option>
+            <option value="metallic">Metallic</option>
+            <option value="glass">Glass</option>
+          </select>
+          <label for="large-text">Large text</label> <input type="checkbox" id="large-text">
+        </div>
+      </section>
+      <section class="prefs-pane" id="prefs-pane-numbers" role="tabpanel" aria-labelledby="prefs-tab-numbers" hidden>
+        <h3>Numbers</h3>
+        <div class="fields">
+          <label for="digits">Digits shown</label> <select id="digits"></select>
+          <label for="decimal">Decimal mark</label>
+          <select id="decimal">
+            <option value="point">Point (0.5)</option>
+            <option value="comma">Comma (0,5)</option>
+          </select>
+          <label for="thousands">Thousands separator</label>
+          <select id="thousands">
+            <option value="none">None (1000)</option>
+            <option value="mark">Comma (1,000)</option>
+            <option value="space">Space (1 000)</option>
+          </select>
+        </div>
+      </section>
+      <section class="prefs-pane" id="prefs-pane-file" role="tabpanel" aria-labelledby="prefs-tab-file" hidden>
+        <h3>Settings file</h3>
+        <p class="hint">Move your choices to another computer. History and memory are not in the file.</p>
+        <div class="actions">
+          <button type="button" class="tb-btn" id="settings-import">Import settings…</button>
+          <button type="button" class="tb-btn" id="settings-export">Export settings…</button>
+        </div>
+      </section>
+    </div>
   </div>
-  <div class="actions">
-    <button type="button" class="tb-btn" id="settings-import">Import settings…</button>
-    <button type="button" class="tb-btn" id="settings-export">Export settings…</button>
+  <div class="prefs-foot">
+    <p class="hint" id="prefs-said" role="status"></p>
+    <button type="button" class="tb-btn" id="prefs-close">Close</button>
   </div>
-  <p class="hint" id="prefs-said" role="status"></p>
-  <button type="button" class="tb-btn" id="prefs-close">Close</button>
 </dialog>
 <dialog class="shortcuts" id="help" aria-labelledby="help-title">
   <h2 id="help-title" tabindex="-1" autofocus>Help</h2>
