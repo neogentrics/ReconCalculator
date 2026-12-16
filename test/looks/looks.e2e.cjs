@@ -19,7 +19,7 @@ const root = path.join(__dirname, '..', '..');
 const LIST = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/themes.json'), 'utf8')).themes;
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const THEMES = LIST.filter((t) => !ONLY || ONLY.includes(t.id));
-const SURFACES = ['solid', 'metallic', 'glass'];
+const SURFACES = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
 const MARGIN = process.env.LOOKS_MARGIN === undefined ? 0.2 : Number(process.env.LOOKS_MARGIN);
 const SHOTS = process.env.LOOKS_SHOTS;
 
@@ -88,7 +88,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   }
   const finish = (selector) => win.evaluate((q) => {
     const cs = getComputedStyle(document.querySelector(q));
-    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen')).trim() !== '';
+    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen') + ['--c-facets', '--neon-finish', '--matte-finish', '--retro-finish', '--holographic-finish', '--carbon-finish'].map((name) => cs.getPropertyValue(name)).join('')).trim() !== '';
   }, selector);
 
   async function measure(groups) {
@@ -238,7 +238,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   });
 
   await step('the finishes are on the bar and the panels, and High Contrast stays flat', async () => {
-    for (const surface of ['metallic', 'glass']) {
+    for (const surface of ['metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']) {
       await look(LIST.find((t) => !t.flat), surface);
       for (const part of ['.toolbar', '.keypad', '.history']) assert.ok(await finish(part), `${part} has the ${surface} finish`);
       for (const flat of LIST.filter((t) => t.flat)) {
