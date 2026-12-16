@@ -4,7 +4,7 @@
 set -euo pipefail
 zip="${SEVENZIP:-7z}"
 setup=$(ls dist/Recon-Calculator-Setup-*.exe)
-portable=$(ls dist/Recon-Calculator-Portable-*.exe)
+portable=$(ls dist/Recon-Calculator-*-Portable.exe)
 look=$(mktemp -d)
 trap 'rm -rf "$look"' EXIT
 

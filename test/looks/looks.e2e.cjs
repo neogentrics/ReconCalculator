@@ -93,7 +93,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   }
   const finish = (selector) => win.evaluate((q) => {
     const cs = getComputedStyle(document.querySelector(q));
-    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen') + cs.getPropertyValue('--c-facets')).trim() !== '';
+    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen') + cs.getPropertyValue('--c-facets') + ['neon', 'matte', 'retro', 'holographic', 'carbon'].map((n) => cs.getPropertyValue(`--${n}-finish`)).join('')).trim() !== '';
   }, selector);
 
   async function measure(groups) {

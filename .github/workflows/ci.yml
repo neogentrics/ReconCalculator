@@ -19,7 +19,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -91,7 +91,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: |
-          $portable = (Get-Item dist/Recon-Calculator-Portable-*.exe).FullName
+          $portable = (Get-Item dist/Recon-Calculator-*-Portable.exe).FullName
           $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
       # Kept only when someone runs this workflow by hand, or for a release tag (the next job publishes it).

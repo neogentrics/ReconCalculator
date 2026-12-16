@@ -1,7 +1,7 @@
 {
   "name": "recon-calculator",
   "productName": "Recon Calculator",
-  "version": "0.1.0-alpha.3",
+  "version": "1.0.0",
   "description": "A calculator that works on your own computer and sends nothing anywhere, with exact answers.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -83,7 +83,7 @@
       "packElevateHelper": false
     },
     "portable": {
-      "artifactName": "Recon-Calculator-Portable-${version}.${ext}"
+      "artifactName": "Recon-Calculator-${version}-Portable.${ext}"
     },
     "mac": {
       "target": [

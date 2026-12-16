@@ -19,7 +19,7 @@ A calculator for your own computer that gives exact answers and sends nothing an
 Recon Calculator is a **Recon**-branded extra app from the Recon Towers Dev Department. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
 
-> **Status: alpha, out for testing.** It is the plain calculator; the rest of the
+> **Status: 1.0, the plain calculator.** The rest of the
 > [plan](ROADMAP.md) is still to come. Nothing here is a promise of a date.
 
 ## Download
@@ -29,7 +29,7 @@ Get it from the [releases page](https://github.com/neogentrics/ReconCalculator/r
 | File | What it is |
 |---|---|
 | `Recon-Calculator-Setup-<version>.exe` | Windows: installs it for you only |
-| `Recon-Calculator-Portable-<version>.exe` | Windows: nothing to install |
+| `Recon-Calculator-<version>-Portable.exe` | Windows: nothing to install |
 | `Recon-Calculator-<version>-mac-arm64.dmg`, `-mac-x64.dmg` | Mac: Apple Silicon, and Intel |
 | `Recon-Calculator-<version>-linux-x86_64.AppImage` | Linux: make it executable and run it |
 | `Recon-Calculator-<version>-linux-amd64.deb` | Linux: Debian and Ubuntu |

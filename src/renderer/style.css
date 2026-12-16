@@ -104,7 +104,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 /* Glass lets what is behind a dialog show through. With recon-theme 0.5's coloured buttons that now includes the keys, whose colour lies under
    the small grey notes at the end of Help and takes them under 4.7:1 on six themes. A dialog keeps more of its own colour here (the
    theme's own figures are 89% and, on a dark theme, 74%). The theme file is not touched; the hub is told. */
-:root:root[data-surface="glass"][data-tone][data-colors] { --g-pane: 94%; }
+:root:root[data-surface="glass"][data-tone][data-colors] { --g-pane: 95%; }
 dialog h2 { margin: 0 0 8px; font-size: 1.15em; }
 dialog h2:focus { outline: none; }
 dialog h3 { margin: 12px 0 4px; font-size: 1em; }

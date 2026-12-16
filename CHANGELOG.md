@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.0.0 (15 December 2026)
+
+- Added: five more looks, Neon Glow, Matte, Retro CRT, Holographic and Carbon (recon-theme 0.6.0).
+- Changed: the portable file is now named `Recon-Calculator-<version>-Portable.exe`.
 - Added: a Linux AppImage, beside the `.deb` and the `.tar.gz`. CI starts it and runs the app test on it.
 - Changed: a release tag now publishes the Windows, Mac and Linux files together, with one list of checksums. CI builds and tests all three before it publishes any.
 - Changed: the Windows installer no longer includes the WinShell plug-in (its licence is unclear) or `elevate.exe`. The shortcuts are the same.
