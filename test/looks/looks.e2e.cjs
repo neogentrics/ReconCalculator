@@ -1,8 +1,8 @@
 'use strict';
-// Can this app's own screens be read? Every theme in the shared list, in Solid, Metallic and Glass: the toolbar, the
+// Can this app's own screens be read? Every theme in the shared list, in every look: the toolbar, the
 // display, the keypad, the history list and the help. Text over a gradient can't be judged from the colours alone, so
 // this hides the text, takes a picture, and tests each control's real text colour against the worst pixel behind its
-// words. The measuring is recon-theme's (test/looks/looks.e2e.cjs at v0.4.0); what is measured is ours. Every text
+// words. The measuring is recon-theme's (test/looks/looks.e2e.cjs at v0.5.0); what is measured is ours. Every text
 // needs 4.7:1 or more (4.5 and a margin of 0.2), since fonts and layout move text on another system.
 // It also checks that every control has a name, and that High Contrast stays flat.
 //
@@ -19,7 +19,7 @@ const root = path.join(__dirname, '..', '..');
 const LIST = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/shared/theme/themes.json'), 'utf8')).themes;
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const THEMES = LIST.filter((t) => !ONLY || ONLY.includes(t.id));
-const SURFACES = ['solid', 'metallic', 'glass'];
+const SURFACES = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
 const MARGIN = process.env.LOOKS_MARGIN === undefined ? 0.2 : Number(process.env.LOOKS_MARGIN);
 const SHOTS = process.env.LOOKS_SHOTS;
 
@@ -34,7 +34,10 @@ const SCREENS = {
   },
   start: { 'the placeholder': '#sum', 'nothing yet': '#history-note' },
   error: { 'an error in words': '#answer' },
-  prefs: { 'preferences heading': '#prefs h2', 'preferences labels': '#prefs label', 'preferences boxes': '#prefs select', 'preferences close': '#prefs-close', 'import settings': '#settings-import', 'export settings': '#settings-export' },
+  // Preferences, one screen for each section (the others are hidden while one is on show).
+  prefsAppearance: { 'preferences heading': '#prefs h2', 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-appearance h3', 'preferences labels': '#prefs-pane-appearance label', 'preferences boxes': '#prefs-pane-appearance select', 'preferences close': '#prefs-close' },
+  prefsNumbers: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-numbers h3', 'preferences labels': '#prefs-pane-numbers label', 'preferences boxes': '#prefs-pane-numbers select' },
+  prefsFile: { 'preferences sections': '#prefs [role="tab"]', 'section heading': '#prefs-pane-file h3', 'section note': '#prefs-pane-file .hint', 'import settings': '#settings-import', 'export settings': '#settings-export' },
   help: { 'help headings': '#help h2, #help h3', 'help keys': '#help dt', 'help meanings': '#help dd' },
   // The end of Help is below the fold with some systems' fonts, so it is scrolled to and measured on its own.
   helpEnd: { 'help notes': '#help .hint', 'help close': '#help-close' },
@@ -73,6 +76,8 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
 (async () => {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-looks-'));
+  // These tests are about the calculator: the update question has been answered (No). test/update.e2e.cjs asks it.
+  fs.writeFileSync(path.join(profile, 'settings.json'), '{"updateCheck": false}\n');
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ executablePath: require('electron'), args: [root, `--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env });
@@ -88,7 +93,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   }
   const finish = (selector) => win.evaluate((q) => {
     const cs = getComputedStyle(document.querySelector(q));
-    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen')).trim() !== '';
+    return (cs.getPropertyValue('--m-sheen-bar') + cs.getPropertyValue('--m-sheen-panel') + cs.getPropertyValue('--g-sheen') + cs.getPropertyValue('--c-facets') + ['neon', 'matte', 'retro', 'holographic', 'carbon'].map((n) => cs.getPropertyValue(`--${n}-finish`)).join('')).trim() !== '';
   }, selector);
 
   async function measure(groups) {
@@ -195,7 +200,16 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   async function readable(groups) {
     const failures = await measure(groups);
-    for (const [name, count] of Object.entries(failures.counts)) assert.ok(count > 0, `nothing matched for "${name}" (${groups[name]}): the test would be looking at nothing`);
+    for (const [name, count] of Object.entries(failures.counts)) {
+      if (count > 0) continue;
+      // Say where the first one is and how big the window is: a box the window is too small for looks just like a missing one.
+      const where = await win.evaluate((q) => {
+        const el = document.querySelector(q);
+        const r = el?.getBoundingClientRect();
+        return `window ${innerWidth}x${innerHeight}; first match ${r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : 'none'}`;
+      }, groups[name]);
+      assert.fail(`nothing matched for "${name}" (${groups[name]}): the test would be looking at nothing (${where})`);
+    }
     return [...failures];
   }
 
@@ -203,14 +217,16 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     const bad = [];
     for (const [screen, groups] of Object.entries(SCREENS)) {
       await win.evaluate(fill, screen);
-      const dialog = { help: 'help', helpEnd: 'help', prefs: 'prefs' }[screen];
+      const dialog = { help: 'help', helpEnd: 'help', prefsAppearance: 'prefs', prefsNumbers: 'prefs', prefsFile: 'prefs' }[screen];
+      const section = { prefsAppearance: 'appearance', prefsNumbers: 'numbers', prefsFile: 'file' }[screen];
       if (dialog) {
-        await win.evaluate(([id, end]) => {
+        await win.evaluate(([id, end, one]) => {
           const box = document.getElementById(id);
           box.showModal();
+          if (one) document.getElementById(`prefs-tab-${one}`).click();
           box.scrollTop = end ? box.scrollHeight : 0;
           document.activeElement.blur();
-        }, [dialog, screen === 'helpEnd']);
+        }, [dialog, screen === 'helpEnd', section]);
       }
       bad.push(...await readable(groups));
       if (dialog) await win.evaluate((id) => document.getElementById(id).close(), dialog);
@@ -232,13 +248,14 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 
   await step('every control has a name', async () => {
     const unnamed = await win.evaluate(() => [...document.querySelectorAll('button, input, select, textarea')]
+      .filter((e) => !e.closest('[hidden]'))       // the update card is built empty and hidden until there is news (test/update.e2e.cjs checks its names)
       .filter((e) => !(e.getAttribute('aria-label') || [...(e.labels || [])].map((l) => l.textContent).join('') || (e.tagName === 'BUTTON' && e.textContent) || '').trim())
       .map((e) => e.outerHTML.slice(0, 80)));
     assert.deepEqual(unnamed, []);
   });
 
   await step('the finishes are on the bar and the panels, and High Contrast stays flat', async () => {
-    for (const surface of ['metallic', 'glass']) {
+    for (const surface of SURFACES.filter((s) => s !== 'solid')) {
       await look(LIST.find((t) => !t.flat), surface);
       for (const part of ['.toolbar', '.keypad', '.history']) assert.ok(await finish(part), `${part} has the ${surface} finish`);
       for (const flat of LIST.filter((t) => t.flat)) {

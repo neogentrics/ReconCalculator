@@ -14,24 +14,28 @@
 
 <br>
 
-A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account.
+A calculator for your own computer that gives exact answers and sends nothing anywhere. You won't need an account. (The one exception is an update check: it asks you the first time, you can switch it off, and all it sends is a request for the list of released versions.)
 
 Recon Calculator is a **Recon**-branded extra app from the Recon Towers Dev Department. It stands on its own. It isn't part
 of the writing and publishing apps (RT Markdown Reader, RT Story Tracker, RT Author Desk, RT Press and RT Audio Studio).
 
-> **Status: alpha, out for testing.** It is the plain calculator; the rest of the
+> **Status: 1.0, the plain calculator.** The rest of the
 > [plan](ROADMAP.md) is still to come. Nothing here is a promise of a date.
 
 ## Download
 
-Get it from the [releases page](https://github.com/neogentrics/ReconCalculator/releases). This test build is for Windows only.
+Get it from the [releases page](https://github.com/neogentrics/ReconCalculator/releases). Each release has files for Windows, Mac and Linux.
 
 | File | What it is |
 |---|---|
-| `Recon-Calculator-Setup-<version>.exe` | Installs it for you only |
-| `Recon-Calculator-Portable-<version>.exe` | Nothing to install |
+| `Recon-Calculator-Setup-<version>.exe` | Windows: installs it for you only |
+| `Recon-Calculator-<version>-Portable.exe` | Windows: nothing to install |
+| `Recon-Calculator-<version>-mac-arm64.dmg`, `-mac-x64.dmg` | Mac: Apple Silicon, and Intel |
+| `Recon-Calculator-<version>-linux-x86_64.AppImage` | Linux: make it executable and run it |
+| `Recon-Calculator-<version>-linux-amd64.deb` | Linux: Debian and Ubuntu |
+| `Recon-Calculator-<version>-linux-x64.tar.gz` | Linux: unpack and run `recon-calculator` |
 
-The files are not signed, so Windows will warn you: choose **More info**, then **Run anyway**.
+The files are not signed, so Windows will warn you: choose **More info**, then **Run anyway**. On a Mac, macOS blocks the first launch because the app is not notarised; allow it once in System Settings, under Privacy & Security.
 
 ### What it does now
 
@@ -75,7 +79,7 @@ npm run test:app      the app used by keys and keyboard (Linux without a screen:
 npm run test:looks    contrast in every theme and look
 npm run smoke         the app starts and does a sum
 npm run dist:win      a Windows installer and a portable file, in dist/
-npm run dist:linux    a .deb and a .tar.gz
+npm run dist:linux    an AppImage, a .deb and a .tar.gz
 npm run dist:mac      disk images for Intel and Apple Silicon (on a Mac)
 ```
 

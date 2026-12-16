@@ -1,7 +1,7 @@
 // Takes the shared theme (neogentrics/recon-theme) into this app at a tag.
 //
-//   node scripts/theme-sync.mjs v0.4.0            copy the theme files and write theme.lock
-//   node scripts/theme-sync.mjs v0.4.0 --check    compare the copies here with that tag; writes nothing
+//   node scripts/theme-sync.mjs v0.5.0            copy the theme files and write theme.lock
+//   node scripts/theme-sync.mjs v0.5.0 --check    compare the copies here with that tag; writes nothing
 //   --source <url or folder>                      where to clone from (default: the GitHub repository)
 //
 // The copies and theme.lock are committed, so building and testing the app need no access to recon-theme.

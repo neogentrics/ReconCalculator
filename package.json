@@ -1,7 +1,7 @@
 {
   "name": "recon-calculator",
   "productName": "Recon Calculator",
-  "version": "0.1.0-alpha.3",
+  "version": "1.0.0",
   "description": "A calculator that works on your own computer and sends nothing anywhere, with exact answers.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -20,11 +20,12 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
     "smoke": "node scripts/smoke.cjs",
-    "theme:check": "node scripts/theme-sync.mjs v0.4.0 --check",
+    "theme:check": "node scripts/theme-sync.mjs v0.6.0 --check",
+    "core:check": "node scripts/core-sync.mjs v0.2.0 --check",
     "test:looks": "node test/looks/looks.e2e.cjs",
     "sums:check": "python3 scripts/make-sums.py --check",
-    "test:app": "node test/app.e2e.cjs",
-    "dist:win": "electron-builder --win --x64 --publish never",
+    "test:app": "node test/app.e2e.cjs && node test/update.e2e.cjs",
+    "dist:win": "node scripts/trim-installer.cjs && electron-builder --win --x64 --publish never",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:linux": "electron-builder --linux --x64 --publish never"
   },
@@ -78,10 +79,11 @@
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "artifactName": "Recon-Calculator-Setup-${version}.${ext}",
-      "allowElevation": false
+      "allowElevation": false,
+      "packElevateHelper": false
     },
     "portable": {
-      "artifactName": "Recon-Calculator-Portable-${version}.${ext}"
+      "artifactName": "Recon-Calculator-${version}-Portable.${ext}"
     },
     "mac": {
       "target": [
@@ -113,6 +115,7 @@
     },
     "linux": {
       "target": [
+        "AppImage",
         "deb",
         "tar.gz"
       ],

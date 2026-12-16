@@ -7,7 +7,7 @@
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
-const LOOKS = ['solid', 'metallic', 'glass'];
+const LOOKS = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
 const DECIMALS = ['point', 'comma'];
 const THOUSANDS = ['none', 'mark', 'space'];
 const EXAMPLE = '12.5% of 80 + 3';
@@ -57,6 +57,8 @@ function clean(raw, current, list) {
     keepHistory: flag(raw.keepHistory, current.keepHistory),
     historyOpen: flag(raw.historyOpen, current.historyOpen),
     largeText: flag(raw.largeText, current.largeText),
+    // Not in the settings file (src/main/settings-file.js): the answer belongs to this computer. Missing means not asked yet.
+    updateCheck: flag(raw.updateCheck, current.updateCheck),
   };
 }
 
@@ -384,20 +386,112 @@ const drawTextSize = () => { document.documentElement.dataset.text = settings.la
 function apply(list) {
   for (const name of ['theme', 'look', 'digits', 'decimal', 'thousands']) $(name).value = String(settings[name]);
   $('large-text').checked = settings.largeText;
+  $('update-check').checked = settings.updateCheck === true;
   drawTextSize();
   applyLook(list);
   restyle();
   showHistory(settings.historyOpen && !narrow.matches);
 }
 
+// ---- Updates: the app only asks whether a newer version exists, and only after the person said yes
+
+let notice;          // the shared update card
+let known = '';      // the newer version the last check found, if any
+
+/** The Help dialog says it too, so the dot on the Help button leads somewhere. */
+function drawUpdateLine() {
+  $('help-update').hidden = !known;
+  $('help-update-text').textContent = known ? `Version ${known} is available.` : '';
+}
+
+/** Ask whether a newer version is out. `asked` is a person choosing Check now or Check for Updates: it is then said aloud. */
+async function checkUpdates(asked) {
+  let got;
+  try { got = await window.calc.checkUpdate(asked); } catch { got = { state: 'failed' }; }
+  if (got.state === 'available') {
+    known = got.version;
+    notice.update(got);
+    if (asked) tell(`Version ${got.version} is available.`);
+  } else if (got.state === 'current') {
+    known = '';
+    notice.update({ state: 'idle' });
+    if (asked) tell('This is the newest version.');
+  } else if (asked) {
+    tell('Could not look for new versions just now. Nothing was changed. Try again later.');
+  }
+  drawUpdateLine();
+}
+
+const openDownloadPage = () => window.calc.openDownloadPage(known).then((opened) => { if (!opened) tell('The download page could not be opened.'); }, () => tell('The download page could not be opened.'));
+
+/** The first-time question. Yes and No are saved and not asked again; Ask me next time is not saved. */
+function askAboutUpdates() {
+  const answer = (value) => {
+    $('update-ask').close();
+    input.focus();
+    if (value === null) return;
+    settings.updateCheck = value;
+    $('update-check').checked = value;
+    // Saved first: the app reads the setting from its file when the page asks for the check.
+    saveSettings().then(() => { if (value) checkUpdates(false); });
+  };
+  $('update-yes').addEventListener('click', () => answer(true));
+  $('update-no').addEventListener('click', () => answer(false));
+  $('update-later').addEventListener('click', () => answer(null));
+  show('update-ask');
+}
+
 // ---- Dialogs and the menu bar
 
-/** Open one dialog at its top, closing any other. */
+/** Open one dialog at its top, closing any other. Preferences opens on the section it was last on. */
 function show(id) {
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
   $('prefs-said').textContent = '';
   $(id).showModal();
   $(id).scrollTop = 0;
+  if (id === 'prefs') showSection(prefsSection, true);
+}
+
+// ---- Preferences: sections, as tall as the one on show, closed by a click outside
+
+const SECTIONS = ['appearance', 'numbers', 'updates', 'file'];
+let prefsSection = SECTIONS[0];
+
+function showSection(name, focus = false) {
+  prefsSection = SECTIONS.includes(name) ? name : SECTIONS[0];
+  for (const id of SECTIONS) {
+    const on = id === prefsSection;
+    const tab = $(`prefs-tab-${id}`);
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;       // one stop in the list; the arrow keys move within it
+    $(`prefs-pane-${id}`).hidden = !on;
+    if (on && focus) tab.focus();
+  }
+  $('prefs-panes').scrollTop = 0;
+}
+
+/** The arrow keys move through the sections (up and down in a column, left and right in a row), as in any tab list. */
+function onSectionKey(event) {
+  const at = SECTIONS.indexOf(prefsSection);
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -at, End: SECTIONS.length - 1 - at }[event.key];
+  if (step === undefined) return;
+  event.preventDefault();
+  showSection(SECTIONS[(at + step + SECTIONS.length) % SECTIONS.length], true);
+}
+
+/** A click outside the box closes the dialog, when the press began outside too (a drag that ends there does not). */
+function closeOnOutsideClick(dialog) {
+  const outside = (event) => {
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  let pressedOutside = false;
+  dialog.addEventListener('pointerdown', (event) => { pressedOutside = outside(event); });
+  dialog.addEventListener('click', (event) => {
+    const close = pressedOutside && event.detail > 0 && outside(event);      // detail 0: the keyboard, which has no place
+    pressedOutside = false;
+    if (close) dialog.close();
+  });
 }
 
 /** A menu command. Theme and Look go through the same boxes as in Preferences. */
@@ -409,6 +503,7 @@ function onMenu(command, value) {
   else if (command === 'help') show('help');
   else if (command === 'history') $('history-toggle').click();
   else if (command === 'large-text') $('large-text').click();
+  else if (command === 'update-now') checkUpdates(true);
   else if (['history-clear', 'copy-answer', 'copy-sum', 'settings-import', 'settings-export'].includes(command)) $(command).click();
 }
 
@@ -438,6 +533,7 @@ async function start() {
   saveSettings();
 
   $('version').textContent = `Version ${saved.version}`;
+  showSection(prefsSection);
   apply(list);
   for (const name of ['decimal', 'thousands']) {
     $(name).addEventListener('change', () => { settings[name] = $(name).value; saveSettings(); restyle(); });
@@ -488,11 +584,26 @@ async function start() {
   $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
   $('help-open').addEventListener('click', () => show('help'));
   $('prefs-close').addEventListener('click', () => $('prefs').close());
+  for (const id of SECTIONS) $(`prefs-tab-${id}`).addEventListener('click', () => showSection(id));
+  $('prefs-nav').addEventListener('keydown', onSectionKey);
+  closeOnOutsideClick($('prefs'));
   window.calc.onMenu(onMenu);
   $('help-close').addEventListener('click', () => $('help').close());
 
+  // Updates. The card is the shared one; it says "available" (this app does not install anything) and its button opens the
+  // download page. The dot, while the person has said Later, is on the Help button.
+  notice = window.RTUpdate.createUpdateNotice({ onDownload: openDownloadPage, dotTarget: '#help-open' });
+  $('help-update-open').addEventListener('click', openDownloadPage);
+  $('update-check').addEventListener('change', () => {
+    settings.updateCheck = $('update-check').checked;
+    saveSettings().then(() => { if (settings.updateCheck) checkUpdates(false); });
+  });
+  $('update-now').addEventListener('click', () => checkUpdates(true));
+
   input.focus();
   document.documentElement.dataset.ready = '1';
+  if (settings.updateCheck === undefined) askAboutUpdates();
+  else if (settings.updateCheck) checkUpdates(false);
 }
 
 start().catch((err) => { document.body.textContent = `Recon Calculator could not start: ${err.message}`; });

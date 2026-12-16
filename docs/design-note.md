@@ -8,7 +8,7 @@ A calculator is trusted with real numbers: a salary, a loan, a tax figure. So th
 
 - The window loads only its own files. The app refuses every web request (`src/main/main.js`), the page's own policy says "connect nowhere" (`default-src 'none'`), and `test/private.test.cjs` fails if the code gains a way out (`fetch`, a socket, a web address in a page).
 - No account, no analytics, no crash reporter, no "improve the product" switch. Not even a default-off one.
-- The two exceptions are written down before they exist and neither happens until the person says yes: **currency rates** (v1.6, decision 4) and **checking for a new version** (decision 7: it asks the first time and can be switched off). For each, the app may reach one named address, asks for nothing but the rate list or the version number, and says so on the privacy page. Adding either means adding that one address to the one place in `main.js` that lists addresses, plus a test.
+- The two exceptions are written down before they exist and neither happens until the person says yes: **currency rates** (v1.6, decision 4) and **checking for a new version** (decision 7: it asks the first time and can be switched off). For each, the app may reach one named address, asks for nothing but the rate list or the version number, and says so on the privacy page. The version check is built: `src/main/update-check.js` is the one file allowed to use the network, it asks `api.github.com` for the list of this app's releases with two headers (a plain User-Agent and Accept) and nothing else, and it uses Node's own https so the lock in `main.js` (every web request cancelled, no name resolves) stays whole. `test/private.test.cjs` allows that file and no other, and fails if it gains a second address, a cookie or login, or an `autoUpdater`; `test/update-check.test.cjs` and `test/update.e2e.cjs` check what is sent and that nothing is sent before the person says yes. The answer is kept in `settings.json` as `updateCheck` and is not in the exported settings file, so a file from someone else cannot switch it on. Currency rates will take the same route.
 - What is kept on the computer: history, settings, saved scenarios. All in one folder, with a button to clear each and a switch to keep none.
 
 ## 1. What the app is written in
@@ -77,11 +77,11 @@ A calculator that is sometimes wrong is worse than none. So:
 
 ## 4. The shared look
 
-Taken from `neogentrics/recon-theme` at **v0.4.0** (26 themes, three finishes) with the suite's method, so nothing is copied by hand:
+Taken from `neogentrics/recon-theme` at **v0.5.0** (26 themes, four finishes: Solid, Metallic, Glass and Crystal) with the suite's method, so nothing is copied by hand:
 
-- `node scripts/theme-sync.mjs v0.4.0` copies the files into `src/renderer/shared/theme/` and writes `theme.lock` (the tag, the commit and a hash of every file). `scripts/shared-sync.mjs` is the same code RT Audio Studio and the Reader use, with their recon-core settings removed.
+- `node scripts/theme-sync.mjs v0.5.0` copies the files into `src/renderer/shared/theme/` and writes `theme.lock` (the tag, the commit and a hash of every file). `scripts/shared-sync.mjs` is the same code RT Audio Studio and the Reader use, with their recon-core settings removed.
 - `test/theme.test.cjs` recomputes the hashes offline and fails if a copied file was edited, removed or added to. Fix a look in recon-theme, tag it, and run the sync again.
-- **The picker is drawn from `themes.json`; no theme id is written in the app** (a test fails if one is). *Auto* is the app's own first choice and follows the system (a light or a dark theme from the list). The Solid, Metallic and Glass finishes are a second choice; High Contrast takes no finish.
+- **The picker is drawn from `themes.json`; no theme id is written in the app** (a test fails if one is). *Auto* is the app's own first choice and follows the system (a light or a dark theme from the list). The Solid, Metallic, Glass and Crystal finishes are a second choice; High Contrast takes no finish.
 - **The saved-name move runs once, with a marker** (`themeNamesMoved: 4`), as `docs/adopting.md` in recon-theme asks. A new app has nothing to move, but it saves the marker on first start, so a later release never switches a person back.
 - **Contrast with margin.** Step zero brings in recon-theme's contrast tests for this app's own screens and wants **4.7:1 or more**, on Windows, Mac and Linux (`LOOKS_MARGIN=0.2`), over every theme and look. Anything unreadable is reported to the theme repo; the copy is never edited here.
 - Text on a button uses `var(--on-accent)`, never white.
@@ -123,7 +123,8 @@ It **is**: the repository, the policy files, the theme taken in at v0.4.0 with i
 **It works with the margin.** `npm run test:looks` opens the app and measures its own screens (toolbar, display, keypad, history, help, an error, a narrow window, buttons under the pointer) in all 26 themes, in Solid, Metallic and Glass (High Contrast stays flat): every text is 4.7:1 or more, large text included. The measuring is recon-theme's `test/looks/looks.e2e.cjs` at v0.4.0, with the app's screens in place of the reference page. It also checks that every control has a name. Nothing needed reporting to recon-theme. What did need changing here, and should be kept:
 
 - History and Help sit beside the title: at the bright right end of the toolbar their finished buttons fell to 4.37:1 (Sepia and Red, Metallic).
-- Clear history has no finish of its own (4.54:1 on Blue, Glass).
+- Clear history is a standard button again (from recon-theme 0.5.0 on, which gives every button a colour that stands apart; before that, a finished button there fell to 4.54:1 on Blue, Glass).
+- With recon-theme 0.5.0 the keys are coloured, and in Glass they show through a dialog: a dialog keeps more of its own colour there (`--g-pane`, in `style.css`), or the small notes at the end of Help fell under 4.7:1 on six themes. To be told to the theme repo.
 - In a narrow window the history takes the keypad's place instead of lying over it, since Glass is see-through.
 
 ### The alpha, and sending nothing

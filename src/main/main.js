@@ -2,14 +2,17 @@
 // Recon Calculator: the window, and the files it keeps. The rules this file keeps from the first day:
 //  - the page is a local file and cannot reach the network (every web request is refused below);
 //  - no page script can use Node, and the window cannot open another window or go to another page.
+// The one request the app itself can make is the update check (update-check.js): off until the person says yes, and it
+// asks GitHub for the list of versions and sends nothing else. It does not go through the session, so this lock stays whole.
 // When currency rates arrive (a later version, off until the person turns them on), the one address they come from is
 // allowed here, by name, and nowhere else. docs/design-note.md has the reasons.
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, screen, session } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { menuTemplate } = require('./menu');
 const settingsFile = require('./settings-file');
 const { store } = require('./store');
+const updates = require('./update-check');
 const { place, MIN } = require('./window-state');
 
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -33,7 +36,7 @@ function menu(settings) {
       type: 'info',
       title: 'About Recon Calculator',
       message: `Recon Calculator ${version}`,
-      detail: 'A private calculator that sends nothing anywhere.\nBy the Recon Towers Dev Department.',
+      detail: 'A private calculator. It sends nothing anywhere, except a request for the list of versions if you turn on update checks.\nBy the Recon Towers Dev Department.',
     }),
     themes: themeList(),
     settings,
@@ -107,6 +110,18 @@ function open() {
   ipcMain.handle('export-settings', exportSettings);
   ipcMain.handle('import-settings', importSettings);
   ipcMain.handle('copy', (event, text) => clipboard.writeText(String(text)));
+  // The update check: only when the setting is on, or when the person asked for it right now. One at a time.
+  let checking = null;
+  ipcMain.handle('update-check', (event, asked) => {
+    if (asked !== true && files.settings().updateCheck !== true) return { state: 'off' };
+    // Where it asks is fixed. A test may point it at a server on this computer, in a copy that is not packaged.
+    checking ||= updates.check({ current: app.getVersion(), ...updates.where({ packaged: app.isPackaged, env: process.env }) }).finally(() => { checking = null; });
+    return checking;
+  });
+  ipcMain.handle('open-download-page', (event, version) => {
+    const page = updates.pageFor(version);
+    return page ? shell.openExternal(page).then(() => true, () => false) : false;
+  });
 
   const { maximized, ...bounds } = place(files.window(), screen.getAllDisplays(), screen.getPrimaryDisplay());
   const win = new BrowserWindow({
