@@ -41,9 +41,12 @@ const enter = () => win.keyboard.press('Enter');
 const clear = () => win.keyboard.press('Escape');
 const history = () => win.$$eval('.history-item', (items) => items.map((item) => [...item.children].map((c) => c.textContent).join(' | ')));
 const menu = (id) => app.evaluate(({ Menu }, name) => Menu.getApplicationMenu().getMenuItemById(name).click(), id);
-const prefs = async (fn) => {
+const tab = (name) => win.click(`#prefs-tab-${name}`);
+// Preferences, on the section that holds what `fn` uses (appearance, numbers or file).
+const prefs = async (fn, section = 'appearance') => {
   await menu('preferences');
   await win.waitForSelector('#prefs[open]');
+  await tab(section);
   await fn();
   await win.click('#prefs-close');
 };
@@ -95,9 +98,9 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await clear();
     await type('2/3');
     await enter();
-    await prefs(() => win.selectOption('#digits', '4'));
+    await prefs(() => win.selectOption('#digits', '4'), 'numbers');
     assert.equal(await answer(), '≈ 0.6667');
-    await prefs(() => win.selectOption('#digits', '10'));
+    await prefs(() => win.selectOption('#digits', '10'), 'numbers');
   });
 
   await step('a sum that can’t be done says so in words and is not kept', async () => {
@@ -239,6 +242,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await win.waitForSelector('#help[open]');
     await menu('preferences');
     await win.waitForSelector('#prefs[open]');
+    await tab('appearance');
     assert.equal(await win.$$eval('dialog[open]', (d) => d.length), 1, 'one dialog at a time');
     const room = await win.$eval('#theme', (select) => {
       const pen = document.createElement('canvas').getContext('2d');
@@ -263,7 +267,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await prefs(async () => {
       await win.selectOption('#decimal', 'comma');
       await win.selectOption('#thousands', 'mark');
-    });
+    }, 'numbers');
     assert.equal(await answer(), '1.250', 'the answer on screen is rewritten');
     assert.deepEqual(await history(), ['2500/2 | = 1.250', '1,5+1 | = 2,5']);
     await press('Clear', '0', 'Comma', '1', 'Plus', '0', 'Comma', '2', 'Equals');
@@ -291,7 +295,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await prefs(async () => {
       await win.selectOption('#decimal', 'point');
       await win.selectOption('#thousands', 'none');
-    });
+    }, 'numbers');
     assert.equal((await history())[0], '1500*2 | = 3000');
   });
 
@@ -303,7 +307,9 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     }, to);
     const said = (id, text) => win.waitForFunction(([el, t]) => document.getElementById(el).textContent === t, [id, text]);
     await prefs(async () => {
+      await tab('numbers');
       await win.selectOption('#digits', '4');
+      await tab('appearance');
       await win.selectOption('#look', 'metallic');
     });
     await answerDialogs(file);
@@ -316,7 +322,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
       await win.click('#settings-import');
       await said('prefs-said', 'Settings imported.');
       assert.deepEqual([await win.inputValue('#digits'), await win.inputValue('#decimal'), await win.inputValue('#look')], ['6', 'comma', 'metallic'], 'a value nobody knows is left as it was');
-    });
+    }, 'file');
     fs.writeFileSync(file, 'not settings');
     await menu('settings-import');
     await said('said', 'That file isn’t Recon Calculator settings.');
@@ -324,7 +330,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
       assert.equal(await win.inputValue('#digits'), '6');
       await win.selectOption('#decimal', 'point');
       await win.selectOption('#digits', '10');
-    });
+    }, 'numbers');
   });
 
   await step('a screen reader is told the key, the sum and the answer in words', async () => {
@@ -364,7 +370,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await prefs(async () => {
       await win.selectOption('#decimal', 'comma');
       await win.selectOption('#thousands', 'mark');
-    });
+    }, 'numbers');
     await press('Clear', 'Comma');
     await heard('comma');
     await clear();
@@ -396,7 +402,7 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await prefs(async () => {
       await win.selectOption('#decimal', 'point');
       await win.selectOption('#thousands', 'none');
-    });
+    }, 'numbers');
   });
 
   await step('large text makes everything bigger, is remembered, and still fits the smallest window', async () => {
@@ -417,14 +423,68 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     assert.equal(await win.$eval('.keys', (keys) => keys.scrollHeight - keys.clientHeight), 0, 'no key is scrolled out of sight');
     assert.equal(await win.$eval('#answer', (a) => a.scrollHeight - a.clientHeight), 0, 'the whole of a rounded answer shows');
     assert.equal(await win.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
-    for (const dialog of ['prefs', 'help']) {
+    for (const [dialog, section] of [['prefs', 'appearance'], ['prefs', 'numbers'], ['prefs', 'file'], ['help']]) {
       await win.evaluate((id) => document.getElementById(id).showModal(), dialog);
-      assert.equal(await win.$eval(`#${dialog}`, (d) => d.scrollWidth - d.clientWidth), 0, `${dialog} fits across`);
+      if (section) await tab(section);
+      assert.equal(await win.$eval(`#${dialog}`, (d) => d.scrollWidth - d.clientWidth), 0, `${dialog} ${section || ''} fits across`);
       await win.evaluate((id) => document.getElementById(id).close(), dialog);
     }
     await win.setViewportSize({ width: 760, height: 720 });
     await prefs(() => win.uncheck('#large-text'));
     assert.equal(await win.getAttribute('html', 'data-text'), 'normal');
+  });
+
+  await step('Preferences has sections, is as tall as the one on show, and closes on a click outside', async () => {
+    await win.setViewportSize({ width: 760, height: 720 });
+    await menu('preferences');
+    await win.waitForSelector('#prefs[open]');
+    const state = () => win.evaluate(() => ({
+      selected: [...document.querySelectorAll('#prefs [role="tab"]')].filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.id),
+      shown: [...document.querySelectorAll('.prefs-pane')].filter((p) => !p.hidden).map((p) => p.id),
+      focus: document.activeElement.id,
+    }));
+    const height = () => win.$eval('#prefs', (d) => d.getBoundingClientRect().height);
+    assert.deepEqual(await state(), { selected: ['prefs-tab-appearance'], shown: ['prefs-pane-appearance'], focus: 'prefs-tab-appearance' });
+    assert.equal(await win.$eval('#prefs-panes', (p) => p.scrollHeight - p.clientHeight), 0, 'in a tall window nothing scrolls');
+    const heights = { appearance: await height() };
+    await win.keyboard.press('ArrowDown');
+    assert.deepEqual((await state()).shown, ['prefs-pane-numbers']);
+    heights.numbers = await height();
+    await win.keyboard.press('End');
+    assert.deepEqual(await state(), { selected: ['prefs-tab-file'], shown: ['prefs-pane-file'], focus: 'prefs-tab-file' });
+    heights.file = await height();
+    assert.equal(new Set(Object.values(heights).map(Math.round)).size > 1, true, `the window follows its section: ${JSON.stringify(heights)}`);
+    assert.ok(Math.max(...Object.values(heights)) < 520, 'and is not stretched to the screen');
+    await win.keyboard.press('ArrowDown');
+    assert.deepEqual((await state()).shown, ['prefs-pane-appearance'], 'the list goes round');
+
+    // A short window: the window stays on screen, and the section scrolls.
+    await win.setViewportSize({ width: 760, height: 260 });
+    assert.ok(await win.$eval('#prefs', (d) => d.getBoundingClientRect().bottom <= window.innerHeight && d.getBoundingClientRect().top >= 0), 'it stays on the screen');
+    assert.ok(await win.$eval('#prefs-panes', (p) => p.scrollHeight > p.clientHeight), 'and the section scrolls');
+    await win.setViewportSize({ width: 760, height: 720 });
+
+    // Closing: a click on the dialog does not, a drag that ends outside it does not, a click outside it does, and so does Escape.
+    const box = await win.$eval('#prefs', (d) => { const r = d.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    const inside = [box.x + box.w / 2, box.y + 20];
+    await win.mouse.click(...inside);
+    assert.equal(await win.isVisible('#prefs'), true, 'a click inside leaves it');
+    await win.mouse.move(...inside);
+    await win.mouse.down();
+    await win.mouse.move(5, 5);
+    await win.mouse.up();
+    assert.equal(await win.isVisible('#prefs'), true, 'a drag that ends outside leaves it');
+    await win.keyboard.press('Enter');
+    assert.equal(await win.isVisible('#prefs'), true, 'a key press leaves it');
+    await win.mouse.click(5, 5);
+    assert.equal(await win.isVisible('#prefs'), false, 'a click outside closes it');
+    await menu('preferences');
+    await win.waitForSelector('#prefs[open]');
+    assert.equal((await state()).selected[0], 'prefs-tab-appearance', 'it opens on the section it was on');
+    const sum = await win.inputValue('#sum');
+    await win.keyboard.press('Escape');
+    assert.equal(await win.isVisible('#prefs'), false, 'Escape closes it');
+    assert.equal(await win.inputValue('#sum'), sum, 'and is not also a Clear');
   });
 
   await step('Help opens at its top, every time', async () => {
@@ -460,7 +520,11 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
     await win.press('#sum', 'Enter');
     assert.deepEqual(await win.$eval('.keys', (keys) => keys.scrollHeight - keys.clientHeight), 0, 'no key is scrolled out of sight');
     await win.evaluate(() => document.getElementById('prefs').showModal());
-    assert.equal(await win.$eval('#prefs', (d) => d.scrollWidth - d.clientWidth), 0, 'Preferences fits the narrowest window');
+    for (const section of ['appearance', 'numbers', 'file']) {
+      await tab(section);
+      assert.equal(await win.$eval('#prefs', (d) => d.scrollWidth - d.clientWidth), 0, `Preferences, ${section}, fits the narrowest window across`);
+      assert.ok(await win.$eval('#prefs', (d) => d.getBoundingClientRect().bottom <= window.innerHeight), `Preferences, ${section}, fits the narrowest window down`);
+    }
     await win.evaluate(() => document.getElementById('prefs').close());
     await win.setViewportSize({ width: 360, height: 600 });
     await win.click('#history-toggle');

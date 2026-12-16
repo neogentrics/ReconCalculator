@@ -392,12 +392,55 @@ function apply(list) {
 
 // ---- Dialogs and the menu bar
 
-/** Open one dialog at its top, closing any other. */
+/** Open one dialog at its top, closing any other. Preferences opens on the section it was last on. */
 function show(id) {
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
   $('prefs-said').textContent = '';
   $(id).showModal();
   $(id).scrollTop = 0;
+  if (id === 'prefs') showSection(prefsSection, true);
+}
+
+// ---- Preferences: sections, as tall as the one on show, closed by a click outside
+
+const SECTIONS = ['appearance', 'numbers', 'file'];
+let prefsSection = SECTIONS[0];
+
+function showSection(name, focus = false) {
+  prefsSection = SECTIONS.includes(name) ? name : SECTIONS[0];
+  for (const id of SECTIONS) {
+    const on = id === prefsSection;
+    const tab = $(`prefs-tab-${id}`);
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;       // one stop in the list; the arrow keys move within it
+    $(`prefs-pane-${id}`).hidden = !on;
+    if (on && focus) tab.focus();
+  }
+  $('prefs-panes').scrollTop = 0;
+}
+
+/** The arrow keys move through the sections (up and down in a column, left and right in a row), as in any tab list. */
+function onSectionKey(event) {
+  const at = SECTIONS.indexOf(prefsSection);
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -at, End: SECTIONS.length - 1 - at }[event.key];
+  if (step === undefined) return;
+  event.preventDefault();
+  showSection(SECTIONS[(at + step + SECTIONS.length) % SECTIONS.length], true);
+}
+
+/** A click outside the box closes the dialog, when the press began outside too (a drag that ends there does not). */
+function closeOnOutsideClick(dialog) {
+  const outside = (event) => {
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  let pressedOutside = false;
+  dialog.addEventListener('pointerdown', (event) => { pressedOutside = outside(event); });
+  dialog.addEventListener('click', (event) => {
+    const close = pressedOutside && event.detail > 0 && outside(event);      // detail 0: the keyboard, which has no place
+    pressedOutside = false;
+    if (close) dialog.close();
+  });
 }
 
 /** A menu command. Theme and Look go through the same boxes as in Preferences. */
@@ -438,6 +481,7 @@ async function start() {
   saveSettings();
 
   $('version').textContent = `Version ${saved.version}`;
+  showSection(prefsSection);
   apply(list);
   for (const name of ['decimal', 'thousands']) {
     $(name).addEventListener('change', () => { settings[name] = $(name).value; saveSettings(); restyle(); });
@@ -488,6 +532,9 @@ async function start() {
   $('history-clear').addEventListener('click', () => { sums = []; saveHistory(); drawHistory(); });
   $('help-open').addEventListener('click', () => show('help'));
   $('prefs-close').addEventListener('click', () => $('prefs').close());
+  for (const id of SECTIONS) $(`prefs-tab-${id}`).addEventListener('click', () => showSection(id));
+  $('prefs-nav').addEventListener('keydown', onSectionKey);
+  closeOnOutsideClick($('prefs'));
   window.calc.onMenu(onMenu);
   $('help-close').addEventListener('click', () => $('help').close());
 
