@@ -11,6 +11,13 @@ test('what is exported is read back, and nothing else goes into the file', () =>
   assert.doesNotMatch(file, /sums|surprise|themeNamesMoved/);
 });
 
+test('the update-check answer stays on this computer: it is not exported, and a file cannot turn it on', () => {
+  const file = pack({ theme: 'dark', updateCheck: true });
+  assert.doesNotMatch(file, /updateCheck/);
+  const sent = JSON.stringify({ app: 'Recon Calculator', kind: 'settings', version: 1, settings: { theme: 'dark', updateCheck: true } });
+  assert.deepEqual(unpack(sent), { theme: 'dark' });
+});
+
 test('a file that is not an export is turned down', () => {
   for (const bad of ['', 'hello', '[]', 'null', '{"theme":"dark"}', '{"app":"Other","kind":"settings","settings":{}}', ' '.repeat(200000)]) {
     assert.equal(unpack(bad), null, bad.slice(0, 40));

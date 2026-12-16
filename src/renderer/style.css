@@ -133,6 +133,8 @@ dialog.prefs[open] { display: flex; flex-direction: column; }
   .prefs-body { flex-direction: column; }
   .prefs-nav { flex-direction: row; flex-wrap: wrap; width: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
 }
+/* A select never grows past its column: on a Mac its own width is larger, and it stuck out of the dialog by a few pixels. */
+.fields select { min-width: 0; max-width: 100%; }
 dialog .actions { margin: 0 0 6px; }
 #prefs-said:empty { display: none; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }

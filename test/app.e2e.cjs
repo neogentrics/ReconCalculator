@@ -10,6 +10,8 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rcalc-app-'));
+// These tests are about the calculator: the update question has been answered (No). test/update.e2e.cjs asks it.
+fs.writeFileSync(path.join(profile, 'settings.json'), '{"updateCheck": false}\n');
 let app;
 let win;
 const errors = [];
