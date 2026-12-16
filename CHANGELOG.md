@@ -4,7 +4,11 @@
 
 Nothing yet.
 
-### 1.0.0 (15 December 2026)
+### 1.0.1 (16 December 2026)
+
+- Fixed: the third-party notices list the libraries the Linux AppImage carries, with their licences (libindicator is GPL 3), the exact versions of libindicator and libappindicator, and where their source is. WinShell and `elevate.exe`, which the build takes out, are no longer listed.
+
+### 1.0.0 (15 December 2026, tagged and not published)
 
 - Added: five more looks, Neon Glow, Matte, Retro CRT, Holographic and Carbon (recon-theme 0.6.0).
 - Changed: the portable file is now named `Recon-Calculator-<version>-Portable.exe`.

@@ -203,7 +203,7 @@ jobs:
           [ "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")" ] || { echo "the tag and package.json disagree"; exit 1; }
           for kind in exe AppImage deb tar.gz dmg; do ls dist/*."$kind" > /dev/null || { echo "no .$kind file was built"; exit 1; }; done
           (cd dist && sha256sum *.exe *.AppImage *.deb *.tar.gz *.dmg > SHA256SUMS.txt)
-          { cat "docs/releases/$GITHUB_REF_NAME.md"; printf '\nOn a Mac, macOS blocks the first launch because the app is not notarised. Allow it once in System Settings, under Privacy & Security.\n'; } > release-notes.md
+          cp "docs/releases/$GITHUB_REF_NAME.md" release-notes.md
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.AppImage dist/*.deb dist/*.tar.gz dist/*.dmg dist/SHA256SUMS.txt $pre --verify-tag \
             --title "Recon Calculator ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
