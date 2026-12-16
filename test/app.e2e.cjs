@@ -490,9 +490,9 @@ const step = async (name, fn) => { await fn(); console.log('ok -', name); };
   });
 
   await step('Crystal is a look, buttons stand apart from what is behind them, and buttons.css loads after everything else', async () => {
-    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(-3)), ['metallic.css', 'crystal.css', 'buttons.css']);
+    assert.deepEqual(await win.$$eval('link[rel="stylesheet"]', (links) => links.map((l) => l.getAttribute('href').split('/').pop()).slice(-7)), ['crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'buttons.css']);
     assert.ok(await win.$eval('head', (head) => head.querySelector('link[href$="style.css"]').compareDocumentPosition(head.querySelector('link[href$="buttons.css"]')) & Node.DOCUMENT_POSITION_FOLLOWING), 'after our own styles');
-    assert.deepEqual(await win.$$eval('#look option', (options) => options.map((o) => o.value)), ['solid', 'metallic', 'glass', 'crystal']);
+    assert.deepEqual(await win.$$eval('#look option', (options) => options.map((o) => o.value)), ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
     const apart = () => win.evaluate(() => {
       const paint = (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor;
       return [paint('.key[data-insert="7"]'), paint('.keypad')];
