@@ -141,6 +141,8 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margi
 dt { font-family: var(--font-mono); font-size: .9em; }
 dd { margin: 0; color: var(--text-soft); }
 .hint { color: var(--muted); line-height: 1.45; }
+/* Glass is see-through, and since buttons.css the keys behind a dialog are bright: the quiet text falls short over them, so it takes the full text colour. */
+:root[data-surface="glass"] dialog .hint { color: var(--text); }
 
 /* Large text: everything written in em grows with the one scale. What is sized from the window grows here too. */
 html[data-text="large"] { --font-scale: 1.35; }
