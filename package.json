@@ -24,7 +24,7 @@
     "test:looks": "node test/looks/looks.e2e.cjs",
     "sums:check": "python3 scripts/make-sums.py --check",
     "test:app": "node test/app.e2e.cjs",
-    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:win": "node scripts/trim-installer.cjs && electron-builder --win --x64 --publish never",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:linux": "electron-builder --linux --x64 --publish never"
   },
@@ -78,7 +78,8 @@
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "artifactName": "Recon-Calculator-Setup-${version}.${ext}",
-      "allowElevation": false
+      "allowElevation": false,
+      "packElevateHelper": false
     },
     "portable": {
       "artifactName": "Recon-Calculator-Portable-${version}.${ext}"
@@ -113,6 +114,7 @@
     },
     "linux": {
       "target": [
+        "AppImage",
         "deb",
         "tar.gz"
       ],
