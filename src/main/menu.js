@@ -3,7 +3,7 @@
 // menu (in the app menu on a Mac). There is no Reload and no link to a web page. The page does the work: a command
 // is sent to it by name.
 
-const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass']];
+const LOOKS = [['solid', 'Solid'], ['metallic', 'Metallic'], ['glass', 'Glass'], ['crystal', 'Crystal']];
 
 /** `send(command, value)` tells the page; `settings` ticks the chosen theme and look. */
 function menuTemplate({ send, about, themes, settings, version, mac = false }) {

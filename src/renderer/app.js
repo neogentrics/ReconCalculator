@@ -7,7 +7,7 @@
 const MOVED = 4;           // recon-theme 0.4: the saved names were moved at this release
 const DEFAULT_THEME = 'dark';
 const DIGITS = [2, 4, 6, 8, 10, 12, 16, 20, 30, 50];
-const LOOKS = ['solid', 'metallic', 'glass'];
+const LOOKS = ['solid', 'metallic', 'glass', 'crystal'];
 const DECIMALS = ['point', 'comma'];
 const THOUSANDS = ['none', 'mark', 'space'];
 const EXAMPLE = '12.5% of 80 + 3';

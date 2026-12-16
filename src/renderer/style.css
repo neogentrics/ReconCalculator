@@ -36,9 +36,6 @@ select, input[type="text"] {
   cursor: pointer;
 }
 .tb-btn:hover { box-shadow: inset 0 0 0 1px var(--accent); }
-/* No finish of its own: at the top of a Glass panel a second pane behind the words leaves them under 4.7:1. */
-.plain-btn { font: inherit; background: transparent; color: var(--heading); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
-.plain-btn:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .tb-primary { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); border-color: transparent; }
 
 /* A drag across the keys is a slip, not a selection. The sum, the answer and Help can still be selected. */
@@ -104,6 +101,10 @@ select, input[type="text"] {
 
 dialog { background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 16px 20px; width: min(440px, 90vw); box-sizing: border-box; }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
+/* Glass lets what is behind a dialog show through. With recon-theme 0.5's coloured buttons that now includes the keys, whose colour lies under
+   the small grey notes at the end of Help and takes them under 4.7:1 on six themes. A dialog keeps more of its own colour here (the
+   theme's own figures are 89% and, on a dark theme, 74%). The theme file is not touched; the hub is told. */
+:root:root[data-surface="glass"][data-tone][data-colors] { --g-pane: 94%; }
 dialog h2 { margin: 0 0 8px; font-size: 1.15em; }
 dialog h2:focus { outline: none; }
 dialog h3 { margin: 12px 0 4px; font-size: 1em; }
