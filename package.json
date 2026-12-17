@@ -140,5 +140,9 @@
       "artifactName": "Recon-Calculator-${version}-linux-${arch}.${ext}"
     }
   },
-  "desktopName": "recon-calculator.desktop"
+  "desktopName": "recon-calculator.desktop",
+  "overrides": {
+    "tar": "^8.1.7",
+    "node-gyp": "^13.2.0"
+  }
 }
