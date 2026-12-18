@@ -28,20 +28,20 @@ test('a pre-release is offered only to someone who is running one', () => {
 });
 
 test('the page to open is built from the version, and only for a version', () => {
-  assert.equal(pageFor('0.1.0-alpha.4'), 'https://github.com/neogentrics/ReconCalculator/releases/tag/v0.1.0-alpha.4');
-  assert.equal(pageFor('v1.0.0'), 'https://github.com/neogentrics/ReconCalculator/releases/tag/v1.0.0');
+  assert.equal(pageFor('0.1.0-alpha.4'), 'https://github.com/neogentrics/rt-calculator/releases/tag/v0.1.0-alpha.4');
+  assert.equal(pageFor('v1.0.0'), 'https://github.com/neogentrics/rt-calculator/releases/tag/v1.0.0');
   for (const bad of ['', 'x', '1.0', '1.0.0/../../evil', '1.0.0?x=y', 'https://evil.example/', '1.0.0\n']) assert.equal(pageFor(bad), null, bad);
 });
 
 test('only a copy that is not packaged may be pointed at another address', () => {
-  const env = { RCALC_UPDATE_URL: 'http://127.0.0.1:9/x' };
+  const env = { RTCALC_UPDATE_URL: 'http://127.0.0.1:9/x' };
   assert.deepEqual(where({ packaged: false, env }), { url: 'http://127.0.0.1:9/x', local: true });
   assert.deepEqual(where({ packaged: true, env }), {});
   assert.deepEqual(where({ packaged: false, env: {} }), {});
 });
 
 test('the address it asks is GitHub’s list of this app’s releases, and https', () => {
-  assert.match(RELEASES, /^https:\/\/api\.github\.com\/repos\/neogentrics\/ReconCalculator\/releases\?per_page=\d+$/);
+  assert.match(RELEASES, /^https:\/\/api\.github\.com\/repos\/neogentrics\/rt-calculator\/releases\?per_page=\d+$/);
 });
 
 /** A server that answers with `reply(request, response)`; returns { url, seen, close }. */
@@ -61,7 +61,7 @@ test('it sends one GET with a User-Agent and an Accept header and nothing else o
   assert.equal(s.seen.length, 1);
   assert.equal(s.seen[0].method, 'GET');
   assert.deepEqual(Object.keys(s.seen[0].headers).sort(), ['accept', 'connection', 'host', 'user-agent']);
-  assert.equal(s.seen[0].headers['user-agent'], 'Recon-Calculator');
+  assert.equal(s.seen[0].headers['user-agent'], 'RT-Calculator');
   assert.ok(!/cookie|authorization|0\.1\.0/i.test(JSON.stringify(s.seen[0].headers) + s.seen[0].url), 'no cookie, login or version of this app');
 });
 

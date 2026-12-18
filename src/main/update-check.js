@@ -17,9 +17,9 @@ const https = require('node:https');
 const http = require('node:http');
 const { compareVersions } = require('../renderer/core/update-notice/update-notice');
 
-const RELEASES = 'https://api.github.com/repos/neogentrics/ReconCalculator/releases?per_page=10';
-const PAGE = 'https://github.com/neogentrics/ReconCalculator/releases/tag/';
-const HEADERS = { 'User-Agent': 'Recon-Calculator', Accept: 'application/vnd.github+json' };
+const RELEASES = 'https://api.github.com/repos/neogentrics/rt-calculator/releases?per_page=10';
+const PAGE = 'https://github.com/neogentrics/rt-calculator/releases/tag/';
+const HEADERS = { 'User-Agent': 'RT-Calculator', Accept: 'application/vnd.github+json' };
 const TIMEOUT_MS = 10000;
 const MAX_BYTES = 1024 * 1024;
 const TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]{1,40})?$/;
@@ -79,9 +79,9 @@ function pageFor(version) {
   return TAG.test(tag) ? `${PAGE}${tag}` : null;
 }
 
-/** Where to ask: GitHub, always, except in a copy that is not packaged and has RCALC_UPDATE_URL set (the tests' own server). */
+/** Where to ask: GitHub, always, except in a copy that is not packaged and has RTCALC_UPDATE_URL set (the tests' own server). */
 function where({ packaged, env }) {
-  return !packaged && env.RCALC_UPDATE_URL ? { url: env.RCALC_UPDATE_URL, local: true } : {};
+  return !packaged && env.RTCALC_UPDATE_URL ? { url: env.RTCALC_UPDATE_URL, local: true } : {};
 }
 
 module.exports = { check, newest, pageFor, where, RELEASES };
