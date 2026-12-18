@@ -56,7 +56,9 @@ test('only ordinary files of a sensible size are taken, and a failure is not an 
     fs.symlinkSync('/etc/hostname', path.join(link, 'settings.json'));
     assert.deepEqual(copyOnce({ from: link, to: path.join(root, 'new2') }), []);
   }
-  assert.doesNotThrow(() => copyOnce({ from, to: path.join('/proc/definitely/not/writable', 'x') }));
+  const afile = path.join(root, 'a file, not a folder');       // a place that cannot be made: its parent is a file
+  fs.writeFileSync(afile, 'x');
+  assert.doesNotThrow(() => copyOnce({ from, to: path.join(afile, 'inside') }));
 });
 
 test('the old folder is the one beside the new one, and only when the new one is where it usually is', () => {
