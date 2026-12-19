@@ -179,6 +179,7 @@ The alpha, on all three systems and ready for anyone.
 | "Open in RT Media Player / RT Photos" | 🙋 The owner's idea (9 December 2026). Shown only when that app is installed; otherwise a file opens in the system's usual program. Only a shortcut, so this app stays standalone. Waits for Media Player and Photos to reach 1.0. Plan only. |
 | Work with the other apps | Hand a result to RT Author Desk (for example the quarterly tax figure) through App Link. Only if the owner asks, and never required. |
 | Other languages | The app's words in the suite's other languages, once the suite has a shared way to do it. |
+| Retire the old Recon Calculator install through an update | 🙋 The hub's plan (19 December 2026). The 1.1.0 rename leaves any Recon Calculator install as it is, working beside RT Calculator. Moving people over is a later update, not part of 1.1.0. Proposed design: the update runs while the app is closed and moves the old install into the new RT folder; the old folder is kept until the move is verified, and the update rolls back by itself if anything fails; shortcuts and file associations are re-pointed to the new place; user data is copied and never deleted; the update path is tested on a clean Windows VM and on a real old install before it ships. Plan only: nothing is built until the owner says. |
 | Add-ons from outside | Not for now: add-on code would run with the app's access. |
 
 ## Ongoing — Polish & distribution

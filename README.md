@@ -35,6 +35,8 @@ Get it from the [releases page](https://github.com/neogentrics/rt-calculator/rel
 | `RT-Calculator-<version>-linux-amd64.deb` | Linux: Debian and Ubuntu |
 | `RT-Calculator-<version>-linux-x64.tar.gz` | Linux: unpack and run `rt-calculator` |
 
+RT Calculator was called Recon Calculator before 1.1.0. It installs as a separate app in its own folder. If you have Recon Calculator, it keeps working and is left alone: keep both, or remove the old one yourself when you are ready. Your history and settings are copied across once, on this computer, the first time RT Calculator starts, and the old copy is never deleted.
+
 The files are not signed, so Windows will warn you: choose **More info**, then **Run anyway**. On a Mac, macOS blocks the first launch because the app is not notarised; allow it once in System Settings, under Privacy & Security.
 
 ### What it does now

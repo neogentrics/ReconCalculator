@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { check, newest, pageFor, where, RELEASES } = require('../src/main/update-check');
+const { check, newest, pageFor, where, redirectTarget, RELEASES } = require('../src/main/update-check');
 
 const rel = (tag, extra = {}) => ({ tag_name: tag, draft: false, prerelease: /-/.test(tag), ...extra });
 
@@ -73,7 +73,9 @@ test('up to date, and every way it can go wrong, are told apart and never throw'
     notAList: [json({ message: 'rate limit' }), 'current'],
     serverError: [json({}, 500), 'failed'],
     rateLimited: [json({ message: 'rate limit' }, 403), 'failed'],
-    redirect: [(q, r) => { r.statusCode = 302; r.setHeader('location', 'http://127.0.0.1:1/'); r.end(); }, 'failed'],
+    redirectElsewhere: [(q, r) => { r.statusCode = 302; r.setHeader('location', 'http://127.0.0.1:1/'); r.end(); }, 'failed'],
+    redirectAway: [(q, r) => { r.statusCode = 301; r.setHeader('location', 'http://example.com/'); r.end(); }, 'failed'],
+    redirectLoop: [(q, r) => { r.statusCode = 301; r.setHeader('location', q.url); r.end(); }, 'failed'],
     tooLong: [(q, r) => { r.setHeader('content-type', 'application/json'); r.end(`[${'0,'.repeat(700000)}0]`); }, 'failed'],
   };
   for (const [name, [reply, state]] of Object.entries(cases)) {
@@ -83,6 +85,25 @@ test('up to date, and every way it can go wrong, are told apart and never throw'
     assert.equal(got.state, state, name);
   }
   assert.equal((await check({ current: '0.1.0', url: 'http://127.0.0.1:1/', local: true })).state, 'failed', 'nothing listening');
+});
+
+test('a redirect is followed the way GitHub answers for a renamed repository, and no other way', async () => {
+  // what the old address sends today: a 301 to /repositories/<number>/releases on the same host
+  const old = new URL('https://api.github.com/repos/neogentrics/ReconCalculator/releases?per_page=10');
+  const location = 'https://api.github.com/repositories/1479750492/releases?per_page=10';
+  assert.equal(redirectTarget(old, location).href, location);
+  assert.equal(redirectTarget(old, '/repositories/1479750492/releases?per_page=10').href, location, 'a path alone is read against the same host');
+  for (const bad of ['http://api.github.com/repositories/1/releases', 'https://evil.example/repositories/1/releases', 'https://api.github.com.evil.example/repositories/1/releases',
+    'https://api.github.com:444/repositories/1/releases', 'https://api.github.com/repos/other/thing/releases', 'https://api.github.com/repositories/1/releases/../../user', 'https://api.github.com/repositories/x/releases',
+    'file:///etc/passwd', 'https://user@api.github.com/repositories/1/releases/']) assert.equal(redirectTarget(old, bad), null, bad);
+  // and end to end, against a server that forwards like GitHub does
+  const target = await server(json([rel('v0.1.0-alpha.4')]));
+  const forward = await server((q, r) => { r.statusCode = 301; r.setHeader('location', `${target.url}?per_page=10`); r.end(); });
+  assert.deepEqual(await check({ current: '0.1.0-alpha.3', url: forward.url, local: true }), { state: 'available', version: '0.1.0-alpha.4' });
+  assert.equal(target.seen.length, 1);
+  assert.deepEqual(Object.keys(target.seen[0].headers).sort(), ['accept', 'connection', 'host', 'user-agent'], 'the second request carries nothing more');
+  await forward.close();
+  await target.close();
 });
 
 test('plain http, and any host but this computer, are refused unless the tests ask for local', async () => {

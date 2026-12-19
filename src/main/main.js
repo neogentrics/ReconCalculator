@@ -96,8 +96,10 @@ async function importSettings(event) {
 
 function open() {
   // From 1.1.0 the app is called RT Calculator: bring its history and settings over from the Recon Calculator folder, once.
-  copyOnce({ from: oldFolder({ appData: app.getPath('appData'), userData: app.getPath('userData'), name: app.getName(), packaged: app.isPackaged, env: process.env }), to: app.getPath('userData') });
-  const files = store(app.getPath('userData'));
+  // The old folder is only read. A file that could not be copied is read from there for this session.
+  const old = oldFolder({ appData: app.getPath('appData'), userData: app.getPath('userData'), name: app.getName(), packaged: app.isPackaged, env: process.env });
+  const legacy = copyOnce({ from: old, to: app.getPath('userData') });
+  const files = store(app.getPath('userData'), { from: old, names: legacy.failed });
   // Only the app's own files load. Anything else (http, https, ws, a remote font) is cancelled.
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     done({ cancel: !/^(file|devtools|chrome-extension):/i.test(details.url) });
